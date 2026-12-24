@@ -1,5 +1,7 @@
 # TapeCrew / 拼好矿
 
+拼好矿（TapeCrew）是基于 TapeOut 和 Fab X 生态的链上协作项目，旨在实现生态投票聚合、透明奖励分配与自动复投，公开智能合约及 DeWEB 网站源码。
+
 Reference snapshot of the existing X Layer deployment (chain ID 196).
 
 - Contracts: v4.2, Solidity 0.8.28; individual source files retain their SPDX notices.
