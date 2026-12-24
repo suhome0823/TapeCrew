@@ -1,6 +1,10 @@
 # TapeCrew / 拼好矿
 
-一起投票，每周分 FAB。没有 NFT 也能投。
+一起投票，每周分 FAB。没有 NFT 也能投。 / Vote together. Share FAB weekly. No NFT needed.
+
+未来，我们希望将拼好矿的协作与分配机制拓展到 TapeOut 生态的更多应用，和矿友一起支持生态发展。
+
+In the future, we hope to extend TapeCrew’s collaboration and reward-sharing approach to more applications across the TapeOut ecosystem and help it grow together with the community.
 
 Reference snapshot of the existing X Layer deployment (chain ID 196).
 
