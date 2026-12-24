@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TapeCrew · 拼好矿</title>
+<meta name="description" content="TapeCrew · 拼好矿：一起投票，每周分 FAB。没有 NFT 也能投。">
+<meta name="fab:name:zh" content="拼好矿">
+<meta name="fab:description:zh" content="一起投票，每周分 FAB。没有 NFT 也能投。">
+<meta name="fab:name:en" content="TapeCrew">
+<meta name="fab:description:en" content="Vote together. Share FAB weekly. No NFT needed.">
+<meta name="fab:icon" content="deweb-icon.png">
+<meta name="theme-color" content="#feb915">
+<link rel="icon" href="deweb-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p class="leave" id="leave" role="status" hidden></p>
+<p class="leave soon" id="rule" role="status" hidden></p>
+<div id="home">
+  <div class="hero" id="hero">
+    <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><button type="button" class="lang"></button><button type="button" class="pill" data-connect></button></header>
+    <div class="stage">
+      <div class="head"><h1 data-h="h1"></h1><p class="lead" data-t="lead"></p></div>
+      <ul class="reel" id="reel" tabindex="0" data-a="reel"></ul>
+      <form class="card" id="f" autocomplete="off">
+        <label class="line in"><span><span data-t="amount"></span><small id="lim"></small></span><input id="n" inputmode="decimal" enterkeyhint="done" value="100" data-a="amountAria"><em>FAB</em></label>
+        <div class="line"><span><span id="gl"></span><small id="all"></small></span><output id="g" for="n">–</output><em>FAB</em></div>
+        <div class="line apr"><span data-t="apr"></span><output id="ap" for="n">–</output><em>%</em></div>
+        <p class="est" data-t="estNote"></p>
+        <p class="tip" id="t" role="status" hidden></p>
+        <label class="auto"><b data-t="auto"></b><input type="checkbox" class="sw" id="au" role="switch" checked></label>
+        <button class="go" id="go"></button>
+      </form>
+    </div>
+  </div>
+  <section class="why"><div class="w">
+    <div class="lt"><h2 data-t="why"></h2></div>
+    <div class="rt"><dl class="two"><div><dt data-t="perDay"></dt><dd id="pd">7,200</dd></div><div><dt data-t="perWeek"></dt><dd id="pwk">50,400</dd></div></dl>
+    <div class="parts"><i style="flex:85">85%</i><i class="hot" style="flex:15">15%</i></div>
+    <dl class="two split"><div><dt data-t="toMiners"></dt><dd id="pm">42,840</dd></div><div class="hot"><dt data-t="toApps"></dt><dd id="pw">7,560</dd></div></dl>
+    <h3 id="pitch"></h3></div>
+  </div></section>
+  <section class="join"><div class="w">
+    <div class="lt"><h2 data-t="join"></h2></div>
+    <div class="rt"><ol>
+      <li><i>1</i><div><h3 data-t="s1"></h3><p data-t="s1d"></p></div></li>
+      <li><i>2</i><div><h3 data-t="s2"></h3><p data-t="s2d"></p></div></li>
+      <li><i>3</i><div><h3 data-t="s3"></h3><p id="s3d"></p></div></li>
+    </ol>
+    <h3 class="sg" data-t="signs"></h3>
+    <dl class="sign">
+      <div><dt><b data-t="sg1"></b><span data-t="sg1d"></span></dt><dd data-t="times" data-n="3"></dd></div>
+      <div><dt><b data-t="sg2"></b><span data-t="sg2d"></span></dt><dd data-t="times" data-n="2"></dd></div>
+      <div><dt data-t="sg3"></dt><dd data-t="times" data-n="1"></dd></div>
+      <div><dt data-t="sg4"></dt><dd data-t="times" data-n="1"></dd></div>
+      <div class="z"><dt data-t="sg5"></dt><dd data-t="noSign"></dd></div>
+    </dl>
+    <p class="gas" data-t="gas"></p></div>
+  </div></section>
+  <section class="caps"><div class="w">
+    <div class="lt"><h2 data-t="nft"></h2><p class="big" data-t="nftBig"></p></div>
+    <div class="rt"><ul id="cp"></ul>
+    <p class="eq" id="eq"></p><p class="eq2" data-t="nftLater"></p></div>
+  </div></section>
+  <section class="rank" id="rank"><div class="w">
+    <div class="lt"><h2><span data-t="rank"></span><span class="eg" id="eg" data-t="eg" hidden></span></h2><p id="ours" hidden></p><button type="button" class="btn alt" id="past" data-t="past"></button></div>
+    <div class="rt"><form id="q" role="search" autocomplete="off"><input id="id" inputmode="numeric" enterkeyhint="search" maxlength="6" data-a="findAria"><button data-t="go"></button></form>
+    <div id="hit" role="status" hidden></div>
+    <ol id="bd"></ol>
+    <div id="nb" hidden><p id="nt"></p><button type="button" class="go" id="nbt"></button></div>
+    <nav id="pg" data-a="pager" hidden><button type="button" id="pv" data-t="prev"></button><span id="pn"></span><button type="button" id="nx" data-t="next"></button></nav></div>
+  </div></section>
+  <section class="ten"><div class="w">
+    <div class="lt"><h2 data-t="split"></h2><p class="tot" data-t="splitNote"></p></div>
+    <div class="rt"><div class="parts"><i data-bar="crew"></i><i class="a" data-bar="ops"></i><i class="b" data-bar="eco"></i></div>
+    <dl>
+      <div><dd><span data-pct="crew"></span><small>%</small></dd><dt><b data-t="crew"></b><span data-t="crewD"></span></dt></div>
+      <div class="a"><dd><span data-pct="ops"></span><small>%</small></dd><dt><b data-t="ops"></b><span data-t="opsD"></span></dt></div>
+      <div class="b"><dd><span data-pct="eco"></span><small>%</small></dd><dt><b data-t="eco"></b><span data-t="ecoD"></span></dt></div>
+    </dl>
+    <h3 data-h="keep"></h3></div>
+  </div></section>
+</div>
+
+<div id="me" hidden>
+  <main class="mine">
+    <div class="id" id="mid">
+      <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><button type="button" class="lang"></button><button type="button" class="pill" id="who"></button></header>
+      <div class="w"><h1 id="meh"></h1><div id="have"></div></div>
+    </div>
+    <div class="mbody"><div class="w" id="sum"></div></div>
+  </main>
+</div>
+
+<div class="w"><footer><nav><button type="button" id="addr" data-t="addr"></button></nav><p id="src"></p><noscript><p>页面要用到脚本，请换手机自带的浏览器打开。<br>This page needs JavaScript. Please open it in your phone’s browser.</p></noscript></footer></div>
+
+<dialog id="sheet" aria-labelledby="sTitle"><div class="box">
+  <div class="top"><h2 id="sTitle"></h2><button type="button" id="sClose" data-t="close"></button></div>
+  <div id="sBody"></div><p class="prog" id="prog" role="status"></p><div class="foot" id="sFoot"></div>
+</div></dialog>
+<p id="toast" role="status"></p>
+<script src="config.js"></script>
+<script src="lang.js"></script>
+<script src="data.js"></script>
+<script src="chain.js"></script>
+<script src="contract.js"></script>
+<script src="past.js"></script>
+<script src="avatar.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
