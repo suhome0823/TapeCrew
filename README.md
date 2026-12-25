@@ -1,29 +1,65 @@
-# TapeCrew / 拼好矿
+# TapeCrew
 
-一起投票，每周分 FAB。没有 NFT 也能投。 / Vote together. Share FAB weekly. No NFT needed.
+TapeCrew (拼好矿) is an open-source X Layer project for collaborative FAB voting and reward-sharing in the TapeOut ecosystem.
 
-未来，我们希望将拼好矿的协作与分配机制拓展到 TapeOut 生态的更多应用，和矿友一起支持生态发展。
+> Vote together. Share FAB weekly. No NFT is required by the project’s voting design.
 
-In the future, we hope to extend TapeCrew’s collaboration and reward-sharing approach to more applications across the TapeOut ecosystem and help it grow together with the community.
+This repository is a verifiable snapshot of the deployed implementation. It contains the public contract sources and the exact DeWEB website files used by the project, so the implementation can be inspected and checked against the chain.
 
-Reference snapshot of the existing X Layer deployment (chain ID 196).
+## What this repository contains
 
-- Contracts: v4.2, Solidity 0.8.28; individual source files retain their SPDX notices.
-- Website: v4-live9, exact copy of the 16 files served by the existing DeWEB container.
-- Verification: the four Solidity files are identical to their source entries in the verified compiler input (Solidity 0.8.28, optimizer runs 200, EVM Paris). The X Layer explorer contains the full verified compiler input and constructor args. See SHA256SUMS for this snapshot. No changes to the four source files or sixteen website files were made.
-- The website and existing deployed contracts are not changed by this repository. Being listed on TapeGit is separate from admission to the Fab X voting registry.
+- **Four public contracts**: the v4.2 contract sources used by the project.
+- **The DeWEB site**: an exact copy of the 16 files served by the existing container.
+- **Verification material**: `SHA256SUMS`, compiler settings, public contract addresses and the deployed website link.
+- **No private operations**: private configuration, wallets, signing keys, deployment helpers and Keeper operating files are intentionally excluded.
 
-## Existing public contracts
+## Important status boundary
 
-- GateTable: `0x3B9fa59502000B2E273bC2035B074e1953092b1A`
-- FabXAdapterV2: `0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68`
-- FabSplitterV2: `0x1BFF69DB34db70246537B23233FE56Ed3597eC5E`
-- CircuitHolder: `0xee1c72521c270c96Cd9fB458A8806F44c7de5557`
+Publishing this repository on TapeGit does not mean that the project has been admitted to the Fab X voting registry. It also does not prove that a reward has been paid or that automatic distribution is currently running. Those are separate, live on-chain states and should be checked independently.
 
-Website: https://6791-2-323.tapekit.org
+The existing deployed contracts and website are not changed by this repository. This snapshot does not deploy a new contract, change the voting rules or guarantee any return.
 
-## Scope
+## Public website
 
-This snapshot intentionally excludes private configuration, local admin UI, deployment or signing tools, keeper operating files, wallets, backups, and development history. No new contract is deployed. Source-file SPDX notices are retained; this snapshot does not assert a new license for separately sourced website assets.
+[Open the TapeCrew / 拼好矿 DeWEB site](https://6791-2-323.tapekit.org)
 
-This is not a security audit and does not guarantee returns.
+The site explains the project’s intended voting flow, reward-sharing model, NFT-capacity rules and withdrawal boundary. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
+
+## How to verify the snapshot
+
+1. Compare every file with `SHA256SUMS`.
+2. Compare the four Solidity sources with the verified compiler input on the X Layer explorer.
+3. Check the contract addresses below on X Layer (chain ID 196).
+4. Open the website and compare its source files with the `website/` directory.
+
+The verified compiler settings for the four Solidity sources are Solidity **0.8.28**, optimizer runs **200**, EVM **Paris**.
+
+## Public contracts
+
+| Contract | Address |
+|---|---|
+| GateTable | `0x3B9fa59502000B2E273bC2035B074e1953092b1A` |
+| FabXAdapterV2 | `0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68` |
+| FabSplitterV2 | `0x1BFF69DB34db70246537B23233FE56Ed3597eC5E` |
+| CircuitHolder | `0xee1c72521c270c96Cd9fB458A8806F44c7de5557` |
+
+## Repository layout
+
+```text
+contracts/   Public Solidity sources
+website/     The 16-file DeWEB website snapshot
+SHA256SUMS   SHA-256 manifest for this release
+```
+
+## Security and scope
+
+This release intentionally excludes:
+
+- private keys, seed phrases and wallet data;
+- Keeper credentials, local admin pages and signing tools;
+- deployment secrets, private configuration and backups;
+- development history that is not part of this verified release.
+
+The Solidity files retain their existing SPDX notices. Website assets may have separate provenance and licensing; this repository does not grant a blanket license for separately sourced assets. Please inspect the notice attached to each file before reuse.
+
+This is an open-source implementation snapshot, not a security audit or an investment promise.
