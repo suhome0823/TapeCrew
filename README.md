@@ -2,7 +2,7 @@
 
 TapeCrew (拼好矿) is an open-source X Layer project for collaborative FAB voting and reward-sharing in the TapeOut ecosystem.
 
-> Vote together. Share FAB weekly. No NFT is required by the project’s voting design.
+> Vote together. Share FAB weekly.
 
 This repository is a verifiable snapshot of the deployed implementation. It contains the public contract sources and the exact DeWEB website files used by the project, so the implementation can be inspected and checked against the chain.
 
@@ -23,16 +23,16 @@ The site explains the project’s voting flow, participation-cap rules and withd
 
 1. Connect a wallet on the project website.
 2. Choose the amount of FAB to vote:
-   - **Without a qualifying NFT:** up to **100 FAB** counts toward the wallet’s participation cap.
-   - **With qualifying circuit NFTs:** add the recorded NAND gates of the NFTs held by the wallet, then calculate:
+   - **Without a qualifying TapeCode-Test1 NFT:** up to **100 FAB** counts toward the wallet’s participation cap.
+   - **With qualifying TapeCode-Test1 NFTs:** add the recorded NAND gates of the NFTs held by the wallet, then calculate:
      `Participation cap = max(total NAND gates × 10 FAB, 100 FAB)`
-   - Gate counts from multiple qualifying NFTs are added together.
+   - Gate counts from multiple qualifying TapeCode-Test1 NFTs are added together.
 3. Enter the amount and confirm the wallet transaction. Any amount above the applicable cap is outside the counted participation amount.
 
 ### Calculation examples
 
 - **Example 1 — no NFT:** the cap is 100 FAB. If the wallet submits 150 FAB, the counted amount is 100 FAB and the remaining 50 FAB is above the cap.
-- **Example 2 — NFTs:** a wallet holds two qualifying NFTs recorded as 120 and 250 NAND gates. Total gates are 370, so the cap is `370 × 10 = 3,700 FAB`. A 4,000-FAB submission has 3,700 FAB within the cap and 300 FAB above it.
+- **Example 2 — NFTs:** a wallet holds two qualifying TapeCode-Test1 NFTs recorded as 120 and 250 NAND gates. Total gates are 370, so the cap is `370 × 10 = 3,700 FAB`. A 4,000-FAB submission has 3,700 FAB within the cap and 300 FAB above it.
 
 ## How to verify the snapshot
 
