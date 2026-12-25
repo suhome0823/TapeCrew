@@ -13,17 +13,26 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 - **Verification material**: `SHA256SUMS`, compiler settings, public contract addresses and the deployed website link.
 - **No private operations**: private configuration, wallets, signing keys, deployment helpers and Keeper operating files are intentionally excluded.
 
-## Important status boundary
-
-Publishing this repository on TapeGit does not mean that the project has been admitted to the Fab X voting registry. It also does not prove that a reward has been paid or that automatic distribution is currently running. Those are separate, live on-chain states and should be checked independently.
-
-The existing deployed contracts and website are not changed by this repository. This snapshot does not deploy a new contract, change the voting rules or guarantee any return.
-
 ## Public website
 
 [Open the TapeCrew / 拼好矿 DeWEB site](https://6791-2-323.tapekit.org)
 
-The site explains the project’s intended voting flow, reward-sharing model, NFT-capacity rules and withdrawal boundary. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
+The site explains the project’s voting flow, participation-cap rules and withdrawal flow. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
+
+## How to participate
+
+1. Connect a wallet on the project website.
+2. Choose the amount of FAB to vote:
+   - **Without a qualifying NFT:** up to **100 FAB** counts toward the wallet’s participation cap.
+   - **With qualifying circuit NFTs:** add the recorded NAND gates of the NFTs held by the wallet, then calculate:
+     `Participation cap = max(total NAND gates × 10 FAB, 100 FAB)`
+   - Gate counts from multiple qualifying NFTs are added together.
+3. Enter the amount and confirm the wallet transaction. Any amount above the applicable cap is outside the counted participation amount.
+
+### Calculation examples
+
+- **Example 1 — no NFT:** the cap is 100 FAB. If the wallet submits 150 FAB, the counted amount is 100 FAB and the remaining 50 FAB is above the cap.
+- **Example 2 — NFTs:** a wallet holds two qualifying NFTs recorded as 120 and 250 NAND gates. Total gates are 370, so the cap is `370 × 10 = 3,700 FAB`. A 4,000-FAB submission has 3,700 FAB within the cap and 300 FAB above it.
 
 ## How to verify the snapshot
 
@@ -61,5 +70,3 @@ This release intentionally excludes:
 - development history that is not part of this verified release.
 
 The Solidity files retain their existing SPDX notices. Website assets may have separate provenance and licensing; this repository does not grant a blanket license for separately sourced assets. Please inspect the notice attached to each file before reuse.
-
-This is an open-source implementation snapshot, not a security audit or an investment promise.
