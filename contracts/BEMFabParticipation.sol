@@ -90,6 +90,7 @@ contract BEMFabParticipation is Ownable, Pausable, ReentrancyGuard {
     error NotOwnerOfNFT(uint256 tokenId);
     error NoNandGates(uint256 tokenId);
     error EpochAlreadySettled();
+    error EpochNotClosed();
     error InvalidSettlementVotes();
     error NoSettlement();
     error AlreadyClaimed();
@@ -200,6 +201,9 @@ contract BEMFabParticipation is Ownable, Pausable, ReentrancyGuard {
     function settleEpoch(uint256 epoch, uint256 totalVotes, uint256 actualFabAmount) external nonReentrant whenNotPaused {
         if (msg.sender != settlementSource) revert NotPositionOwner();
         if (epochSettled[epoch]) revert EpochAlreadySettled();
+        // Settlement is only valid after the vote adapter has advanced past this epoch.
+        // This prevents an early settlement from excluding later positions in the same week.
+        if (epoch >= voteAdapter.currentEpoch()) revert EpochNotClosed();
         if (totalVotes == 0 || totalVotes != totalFabVoted[epoch]) revert InvalidSettlementVotes();
         if (actualFabAmount == 0) revert NoSettlement();
         uint256 beforeBalance = fab.balanceOf(address(this));
