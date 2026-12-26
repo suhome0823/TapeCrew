@@ -9,7 +9,7 @@
 ## 仓库里有什么
 
 - **4 个已部署合约源码**：项目 v4.2 使用的合约源码。
-- **2 个 BEM 参与源码**：`BEMFabParticipation.sol` 与 `VerifiedFabXVoteAdapter.sol`，用于后续 BEM 接入；这两个文件在本快照中仅作为源码保存。
+- **3 个 BEM 参与源码**：`BEMFabParticipation.sol`、`VerifiedFabXVoteAdapter.sol` 与 `UniversalRouterV4Adapter.sol`，用于后续 BEM 接入；这些文件在本快照中仅作为源码保存。
 - **DeWEB 网站源码**：现有容器实际提供的 16 个文件的完整副本。
 - **核验材料**：`SHA256SUMS`、编译参数、公开合约地址和网站地址。
 - **不包含私密运营内容**：私密配置、钱包、签名密钥、部署工具和 Keeper 运行文件均被排除。

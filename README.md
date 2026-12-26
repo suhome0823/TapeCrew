@@ -9,7 +9,7 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 ## What this repository contains
 
 - **Four deployed contract sources**: the v4.2 sources used by the project.
-- **Two BEM integration sources**: BEMFabParticipation and VerifiedFabXVoteAdapter for the next integration stage; these two files are source-only in this snapshot.
+- **Three BEM integration sources**: BEMFabParticipation, VerifiedFabXVoteAdapter and UniversalRouterV4Adapter for the next integration stage; these files are source-only in this snapshot.
 - **The DeWEB site**: an exact copy of the 16 files served by the existing container.
 - **Verification material**: `SHA256SUMS`, compiler settings, public contract addresses and the deployed website link.
 - **No private operations**: private configuration, wallets, signing keys, deployment helpers and Keeper operating files are intentionally excluded.
