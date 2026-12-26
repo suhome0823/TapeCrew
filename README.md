@@ -8,7 +8,8 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 
 ## What this repository contains
 
-- **Four public contracts**: the v4.2 contract sources used by the project.
+- **Four deployed contract sources**: the v4.2 sources used by the project.
+- **Two BEM integration sources**: BEMFabParticipation and VerifiedFabXVoteAdapter for the next integration stage; these two files are source-only in this snapshot.
 - **The DeWEB site**: an exact copy of the 16 files served by the existing container.
 - **Verification material**: `SHA256SUMS`, compiler settings, public contract addresses and the deployed website link.
 - **No private operations**: private configuration, wallets, signing keys, deployment helpers and Keeper operating files are intentionally excluded.
@@ -17,7 +18,7 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 
 [Open the TapeCrew / 拼好矿 DeWEB site](https://6791-2-323.tapekit.org)
 
-The site explains the project’s voting flow, participation-cap rules and withdrawal flow. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
+The site contains both FAB participation and a BEM-to-FAB participation entry while preserving the original FAB voting flow. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
 
 ## How to participate
 
@@ -56,7 +57,7 @@ The verified compiler settings for the four Solidity sources are Solidity **0.8.
 
 ```text
 contracts/   Public Solidity sources
-website/     The 16-file DeWEB website snapshot
+website/     The current DeWEB website source snapshot
 SHA256SUMS   SHA-256 manifest for this release
 ```
 

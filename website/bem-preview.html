@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TapeCrew · FAB / BEM 参与投票</title>
+<meta name="description" content="投 FAB，或用 BEM 按实时汇率兑换 FAB，参与拼好矿投票。">
+<link rel="icon" href="deweb-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bem-preview.css">
+</head>
+<body class="bem-page">
+<main id="app">
+  <section class="bem-hero" id="hero">
+    <header>
+      <a class="logo" href="index.html">TapeCrew<span>拼好矿</span></a>
+      <div class="top-actions"><button class="lang" id="lang" type="button">EN</button><button class="connect-action" id="connect" type="button" data-zh="连接钱包" data-en="Connect wallet"></button></div>
+    </header>
+    <div class="bem-wrap hero-grid">
+      <div class="bem-copy">
+        <p class="eyebrow" data-zh="FAB / BEM 参与入口" data-en="FAB / BEM participation"></p>
+        <h1 data-zh="一起投票<br>支持拼好矿" data-en="Vote together<br>for TapeCrew"></h1>
+        <p class="lead" data-zh="FAB 可直接参与当前投票周期，BEM 会按实时汇率兑换成 FAB 后参与当前投票周期。" data-en="FAB can join the current voting cycle. BEM is exchanged to FAB at the live rate, then used in the current voting cycle."></p>
+      </div>
+      <div class="bem-card" id="participate">
+        <div class="card-kicker"><span data-zh="选择参与方式" data-en="Choose a participation method"></span></div>
+        <div class="mode-switch" role="tablist" aria-label="Participation mode">
+          <button class="mode-tab active" id="modeFab" type="button" role="tab" aria-selected="true" data-mode="fab" data-zh="投 FAB" data-en="Vote with FAB"></button>
+          <button class="mode-tab" id="modeBem" type="button" role="tab" aria-selected="false" data-mode="bem" data-zh="用 BEM 参与" data-en="Participate with BEM"></button>
+        </div>
+
+        <section class="mode-panel active" id="fabMode" role="tabpanel" aria-labelledby="modeFab">
+          <p class="mode-intro" data-zh="直接使用 FAB 参与当前投票周期。" data-en="Use FAB directly in the current voting cycle."></p>
+          <label class="bem-input-label" for="fabAmountInput" data-zh="输入 FAB 数量" data-en="FAB amount"></label>
+          <div class="amount-row"><input id="fabAmountInput" inputmode="decimal" autocomplete="off" value="100" aria-describedby="fabQuoteHint"><span>FAB</span></div>
+          <p class="quote-hint" id="fabQuoteHint" data-zh="当前投票周期内参与。" data-en="Join the current voting cycle."></p>
+          <div class="quote-meta"><div><span data-zh="本次投票数量" data-en="FAB voting amount"></span><strong id="fabDirectAmount">100 FAB</strong></div><div><span data-zh="投票周期" data-en="Voting cycle"></span><strong class="voting-period" data-zh="投票周期" data-en="Voting period"></strong></div></div>
+          <div class="capacity-meta"><div><span data-zh="可参与额度" data-en="Participation allowance"></span><strong id="fabCapDirect">100 FAB</strong></div></div>
+          <p class="cap-hint" id="fabCapHint" data-zh="TapeCode-Test1 NFT 只提高可参与额度，不限制投入或投票数量。" data-en="TapeCode-Test1 NFTs only increase participation allowance. They do not limit input or voting."></p>
+          <button class="go mode-cta" id="fabCta" type="button" data-zh="投 FAB" data-en="Vote with FAB"></button>
+        </section>
+
+        <section class="mode-panel" id="bemMode" role="tabpanel" aria-labelledby="modeBem" hidden>
+          <p class="mode-intro" data-zh="读取实时 BEM/FAB 报价，兑换成 FAB 后参与投票。" data-en="Read the live BEM/FAB quote, swap to FAB, then vote."></p>
+          <label class="bem-input-label" for="bemAmount" data-zh="输入 BEM 数量" data-en="BEM amount"></label>
+          <div class="amount-row"><input id="bemAmount" inputmode="decimal" autocomplete="off" value="100" aria-describedby="quoteHint"><span>BEM</span></div>
+          <p class="quote-hint" id="quoteHint" data-zh="按当前链上价格估算" data-en="Estimated at the current on-chain price"></p>
+          <div class="quote-main"><span data-zh="本次约可获得" data-en="Estimated FAB"></span><strong id="fabAmount">—</strong><b>FAB</b></div>
+          <div class="quote-meta"><div><span data-zh="当前汇率" data-en="Current rate"></span><strong id="rate">—</strong></div><div><span data-zh="投票周期" data-en="Voting cycle"></span><strong class="voting-period" data-zh="投票周期" data-en="Voting period"></strong></div></div>
+          <div class="capacity-meta"><div><span data-zh="可参与额度" data-en="Participation allowance"></span><strong id="fabCapBem">100 FAB</strong></div></div>
+          <p class="cap-hint" id="capHint" data-zh="TapeCode-Test1 NFT 只提高可参与额度，不限制投入或投票数量。" data-en="TapeCode-Test1 NFTs only increase participation allowance. They do not limit input or voting."></p>
+          <div class="price-panel" aria-live="polite">
+            <div class="price-panel-head">
+              <div><span class="price-panel-label" data-zh="BEM / FAB 价格" data-en="BEM / FAB price"></span><strong id="spotPrice">—</strong></div>
+              <div class="price-direction" id="priceDirection" data-zh="价格趋势" data-en="Price trend"></div>
+            </div>
+            <div class="price-chart-wrap">
+              <svg id="priceChart" class="price-chart" viewBox="0 0 320 112" role="img" aria-labelledby="chartTitle chartDesc" preserveAspectRatio="none">
+                <title id="chartTitle">BEM / FAB price chart</title>
+                <desc id="chartDesc">Real on-chain quote samples</desc>
+                <line class="chart-grid-line" x1="0" y1="88" x2="320" y2="88"></line>
+                <path id="chartArea" class="chart-area" d=""></path>
+                <path id="chartLine" class="chart-line" d=""></path>
+                <circle id="chartDot" class="chart-dot" cx="160" cy="88" r="4"></circle>
+              </svg>
+              <div class="chart-empty" id="chartEmpty" data-zh="价格数据" data-en="Price data"></div>
+            </div>
+            <div class="chart-foot">
+              <span id="chartUpdated" data-zh="最近更新" data-en="Updated"></span>
+              <div class="chart-tabs" role="tablist" aria-label="Price range">
+                <button class="chart-tab" type="button" data-range="15m" data-zh="15 分钟" data-en="15m" role="tab" aria-selected="false">15m</button>
+                <button class="chart-tab active" type="button" data-range="1h" data-zh="1 小时" data-en="1H" role="tab" aria-selected="true">1H</button>
+                <button class="chart-tab" type="button" data-range="4h" data-zh="4 小时" data-en="4H" role="tab" aria-selected="false">4H</button>
+                <button class="chart-tab" type="button" data-range="24h" data-zh="24 小时" data-en="24H" role="tab" aria-selected="false">24H</button>
+                <button class="chart-tab" type="button" data-range="7d" data-zh="7 天" data-en="7D" role="tab" aria-selected="false">7D</button>
+              </div>
+            </div>
+          </div>
+          <button class="go mode-cta" id="bemCta" type="button" data-zh="用 BEM 参与" data-en="Participate with BEM"></button>
+          
+        </section>
+      </div>
+    </div>
+    <div class="wallet-nft-status" id="walletNftStatus" aria-live="polite" data-zh="未连接钱包时按 100 FAB 计算可参与额度。" data-en="Without a connected wallet, the participation allowance is 100 FAB."></div>
+    <div class="nft-picker-wrap"><label for="nftPicker" data-zh="选择 TapeCode-Test1 NFT" data-en="Choose a TapeCode-Test1 NFT"></label><select id="nftPicker" aria-label="TapeCode-Test1 NFT selector"><option value="0">全部 7,000 枚流通 NFT / All 7,000 circulating NFTs</option></select><small id="nftPickerMeta" data-zh="门数来自已核对的公开网表门数表。" data-en="Gate counts come from the verified public gate table."></small></div>
+    <div class="avatar-reel" id="avatars" aria-label="NFT avatar color preview">
+      <button class="avatar-card active" type="button" data-color="#a0221e" data-id="43"><img src="43.webp" alt="TapeCode-Test1 NFT #43"><span>TapeCode-Test1 NFT #43 · 红色主色</span></button>
+      <button class="avatar-card" type="button" data-color="#19355a" data-id="815"><img src="815.webp" alt="TapeCode-Test1 NFT #815"><span>TapeCode-Test1 NFT #815 · 蓝色主色</span></button>
+    </div>
+  </section>
+
+  <section class="flow-section">
+    <div class="bem-wrap flow-grid">
+      <div><p class="eyebrow" data-zh="参与流程" data-en="Participation flow"></p><h2 data-zh="三步参与" data-en="Three simple steps"></h2></div>
+      <ol class="flow-list">
+        <li><i>1</i><div><strong data-zh="投 FAB" data-en="Vote with FAB"></strong><p data-zh="直接用 FAB 参与投票。" data-en="Use FAB to vote."></p></div></li>
+        <li><i>2</i><div><strong data-zh="用 BEM 参与" data-en="Participate with BEM"></strong><p data-zh="BEM 按实时汇率兑换成 FAB 后参与投票。" data-en="BEM is exchanged to FAB at the live rate, then used to vote."></p></div></li>
+        <li><i>3</i><div><strong data-zh="周期结束" data-en="End of cycle"></strong><p data-zh="每个投票周期结束后，按规则发放 FAB；TapeCode-Test1 NFT 可提高可参与额度。" data-en="After each voting cycle, FAB is distributed according to the rules. TapeCode-Test1 NFTs can increase participation allowance."></p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="rank-section" id="rank">
+    <div class="bem-wrap rank-grid">
+      <div><p class="eyebrow" data-zh="排行榜" data-en="Leaderboard"></p><h2 data-zh="投入排行榜" data-en="Participation leaderboard"></h2><p class="section-copy" data-zh="只显示已核实的链上项目与票数。没有真实数据时不会填入项目或票数。" data-en="Only verified on-chain projects and votes are shown. No project or vote count is invented when data is unavailable."></p></div>
+      <div class="rank-card"><div class="rank-search"><label for="rankSearch" data-zh="查找项目" data-en="Find a project"></label><input id="rankSearch" type="search" placeholder="TapeCrew" aria-label="Leaderboard search"><button type="button" id="rankSearchButton" data-zh="查找" data-en="Find"></button></div><ol id="previewRankList" class="preview-rank-list"><li class="rank-empty"><strong data-zh="第 1 名：暂未产生" data-en="No. 1: Not assigned"></strong><span data-zh="暂无已核实项目或票数。" data-en="No verified project or vote count yet."></span></li></ol></div>
+    </div>
+  </section>
+
+  <section class="chain-section" id="chainInfo">
+    <div class="bem-wrap chain-grid">
+      <div><p class="eyebrow" data-zh="链上信息" data-en="On-chain information"></p><h2 data-zh="合约已开源" data-en="Open-source contracts"></h2><div class="chain-status"><span>X Layer · chain 196</span></div></div>
+      <div class="verification-grid"><article class="proof-card" id="proofCard"><div class="proof-head"><b data-zh="BEM / FAB 池" data-en="BEM / FAB pool"></b><span class="status-tag read" data-zh="链上已核实" data-en="Verified on-chain"></span></div><strong id="poolStatus" data-zh="BEM / FAB 池数据" data-en="BEM / FAB pool data"></strong><small id="poolMeta">BEM / FAB pool · verified</small><small id="poolLiquidity" data-zh="流动性数据" data-en="Liquidity data"></small><small data-zh="X Layer 链上数据" data-en="X Layer on-chain data"></small></article></div><div class="address-grid">
+        <div><b>BEM Token</b><code>0x60e62e…3952</code><a href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>FAB Token</b><code>0x72f349…1ed2</code><a href="https://web3.okx.com/explorer/x-layer/address/0x72f349b1eee7833b26f8c81a8410775a4e231ed2" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>Fab X 投票合约</b><code>0x07baf0…08c7</code><a href="https://web3.okx.com/explorer/x-layer/address/0x07baf08da509ebae6c34136c2eef38c64bc608c7" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>FabSplitterV2</b><code>0x1BFF69…7eC5E</code><a href="https://web3.okx.com/explorer/x-layer/address/0x1BFF69DB34db70246537B23233FE56Ed3597eC5E" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>FabXAdapterV2</b><code>0x292D4e…4e68</code><a href="https://web3.okx.com/explorer/x-layer/address/0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>CircuitHolder</b><code>0xee1c72…5557</code><a href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>GateTable</b><code>0x3B9fa5…2b1A</code><a href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener">打开浏览器</a></div>
+        <div><b>BEMFabParticipation.sol</b><code>源码</code><a href="https://tapegit.com/" target="_blank" rel="noopener">TapeGit 源码</a></div>
+        <div><b>VerifiedFabXVoteAdapter.sol</b><code>源码</code><a href="https://tapegit.com/" target="_blank" rel="noopener">TapeGit 源码</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="data.js"></script>
+<script src="bem-preview.js"></script>
+</body>
+</html>

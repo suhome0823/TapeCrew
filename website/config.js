@@ -18,6 +18,8 @@ window.SITE = {
   chainId: 196,
   rpc: ['https://rpc.xlayer.tech', 'https://xlayerrpc.okx.com'],
   fab: '0x72f349b1eee7833b26f8c81a8410775a4e231ed2',
+  bem: '0x60e62efa9405d6873c5deabd4e6cc91c25363952',
+  bemQuoter: '0x8928074ca1b241d8ec02815881c1af11e8bc5219',
   nft: '0x0e91460d6823c711643e650a9a4c0cc21de41614',
   fabx: '0x07baf08da509ebae6c34136c2eef38c64bc608c7',    // Fab X 的投票合约
   mining: '0x4f6a2312d80753bdafd35ddb1bf4bb14c43f8265',  // Fab X 的产出合约，每秒产出从这里读

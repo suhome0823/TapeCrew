@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TapeCrew · 拼好矿</title>
-<meta name="description" content="TapeCrew · 拼好矿：一起投票，每周分 FAB。没有 NFT 也能投。">
+<meta name="description" content="TapeCrew · 拼好矿：把投票汇成一份共同的应用投票，按周结算并按参与额度分配 FAB。">
 <meta name="fab:name:zh" content="拼好矿">
-<meta name="fab:description:zh" content="一起投票，每周分 FAB。没有 NFT 也能投。">
+<meta name="fab:description:zh" content="把投票汇成一份共同的应用投票，按周结算并按参与额度分配 FAB。">
 <meta name="fab:name:en" content="TapeCrew">
-<meta name="fab:description:en" content="Vote together. Share FAB weekly. No NFT needed.">
+<meta name="fab:description:en" content="Pool votes into one application vote, settle weekly, and distribute FAB by participation.">
 <meta name="fab:icon" content="deweb-icon.png">
 <meta name="theme-color" content="#feb915">
 <link rel="icon" href="deweb-icon.png">
@@ -19,15 +19,24 @@
 <p class="leave soon" id="rule" role="status" hidden></p>
 <div id="home">
   <div class="hero" id="hero">
-    <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><button type="button" class="lang"></button><button type="button" class="pill" data-connect></button></header>
+    <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><a class="bem-link" href="bem-preview.html">FAB / BEM</a><button type="button" class="lang"></button><button type="button" class="connect-action" data-connect></button></header>
     <div class="stage">
       <div class="head"><h1 data-h="h1"></h1><p class="lead" data-t="lead"></p></div>
       <ul class="reel" id="reel" tabindex="0" data-a="reel"></ul>
       <form class="card" id="f" autocomplete="off">
+        <div class="bem-entry-switch" role="tablist" aria-label="FAB / BEM participation">
+          <button type="button" class="bem-entry-tab active" data-bem-mode="fab" aria-selected="true" data-bem-zh="投 FAB" data-bem-en="Vote with FAB">投 FAB</button>
+          <button type="button" class="bem-entry-tab" data-bem-mode="bem" aria-selected="false" data-bem-zh="用 BEM 参与" data-bem-en="Participate with BEM">用 BEM 参与</button>
+        </div>
+        <section class="bem-entry-panel" id="bemEntryPanel" hidden aria-label="BEM participation">
+          <p class="bem-entry-intro" data-bem-zh="输入 BEM 数量，读取实时 BEM/FAB 报价。正式参与仍沿用原版钱包流程。" data-bem-en="Enter BEM, read the live BEM/FAB quote, then continue through the original wallet flow."></p>
+          <label class="line in bem-entry-line"><span><span data-bem-zh="输入 BEM 数量" data-bem-en="BEM amount"></span></span><input id="bemEntryAmount" inputmode="decimal" value="100" autocomplete="off"><em>BEM</em></label>
+          <div class="bem-entry-quote"><span data-bem-zh="预计可兑换 FAB" data-bem-en="Estimated FAB"></span><strong id="bemEntryFab">—</strong></div>
+          <p class="bem-entry-rate" id="bemEntryRate" data-bem-zh="等待读取链上报价" data-bem-en="Waiting for the live quote"></p>
+          <button type="button" class="go bem-entry-cta" id="bemEntryContinue" data-bem-zh="继续参与" data-bem-en="Continue">继续参与</button>
+        </section>
         <label class="line in"><span><span data-t="amount"></span><small id="lim"></small></span><input id="n" inputmode="decimal" enterkeyhint="done" value="100" data-a="amountAria"><em>FAB</em></label>
-        <div class="line"><span><span id="gl"></span><small id="all"></small></span><output id="g" for="n">–</output><em>FAB</em></div>
-        <div class="line apr"><span data-t="apr"></span><output id="ap" for="n">–</output><em>%</em></div>
-        <p class="est" data-t="estNote"></p>
+        <div class="line board-line"><span><span id="gl"></span><small id="all"></small></span><output id="g" for="n">–</output><em data-t="votesUnit"></em></div>
         <p class="tip" id="t" role="status" hidden></p>
         <label class="auto"><b data-t="auto"></b><input type="checkbox" class="sw" id="au" role="switch" checked></label>
         <button class="go" id="go"></button>
@@ -41,7 +50,7 @@
     <dl class="two split"><div><dt data-t="toMiners"></dt><dd id="pm">42,840</dd></div><div class="hot"><dt data-t="toApps"></dt><dd id="pw">7,560</dd></div></dl>
     <h3 id="pitch"></h3></div>
   </div></section>
-  <section class="join"><div class="w">
+  <section class="join" id="join"><div class="w">
     <div class="lt"><h2 data-t="join"></h2></div>
     <div class="rt"><ol>
       <li><i>1</i><div><h3 data-t="s1"></h3><p data-t="s1d"></p></div></li>
@@ -58,7 +67,7 @@
     </dl>
     <p class="gas" data-t="gas"></p></div>
   </div></section>
-  <section class="caps"><div class="w">
+  <section class="caps" id="caps"><div class="w">
     <div class="lt"><h2 data-t="nft"></h2><p class="big" data-t="nftBig"></p></div>
     <div class="rt"><ul id="cp"></ul>
     <p class="eq" id="eq"></p><p class="eq2" data-t="nftLater"></p></div>
@@ -81,19 +90,39 @@
     </dl>
     <h3 data-h="keep"></h3></div>
   </div></section>
+  <section class="proof" id="proof"><div class="w">
+    <div class="lt"><h2 data-t="proofTitle"></h2><p class="big" data-t="proofLead"></p>
+      <div class="chain-status" role="status"><b id="proofStatus"></b><span id="proofNetwork" data-t="proofNetwork"></span><span id="proofUpdated"></span></div>
+    </div>
+    <div class="rt">
+      <div class="proof-grid">
+        <div><b data-t="proofFab"></b><a class="chain-address" id="proofFabAddr" target="_blank" rel="noopener noreferrer"></a><a class="chain-explorer" id="proofFabLink" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b data-t="proofVote"></b><a class="chain-address" id="proofVoteAddr" target="_blank" rel="noopener noreferrer"></a><a class="chain-explorer" id="proofVoteLink" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b data-t="proofCrew"></b><a class="chain-address" id="proofCrewAddr" target="_blank" rel="noopener noreferrer"></a><a class="chain-explorer" id="proofCrewLink" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b>BEM Token</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener noreferrer">0x60e62e…3952</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener noreferrer">打开区块浏览器</a></div>
+        <div><b>FabSplitterV2</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x1BFF69DB34db70246537B23233FE56Ed3597eC5E" target="_blank" rel="noopener noreferrer">0x1BFF69…7eC5E</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
+        <div><b>FabXAdapterV2</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68" target="_blank" rel="noopener noreferrer">0x292D4e…4e68</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
+        <div><b>CircuitHolder</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer">0xee1c72…5557</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer">打开区块浏览器</a></div>
+        <div><b>GateTable</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener noreferrer">0x3B9fa5…2b1A</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
+        <div><b>BEMFabParticipation.sol</b><a class="chain-address" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">源码入口</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
+        <div><b>VerifiedFabXVoteAdapter.sol</b><a class="chain-address" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">源码入口</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
+      </div>
+      <p class="proof-note" data-t="proofRefresh"></p>
+    </div>
+  </div></section>
 </div>
 
 <div id="me" hidden>
   <main class="mine">
     <div class="id" id="mid">
-      <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><button type="button" class="lang"></button><button type="button" class="pill" id="who"></button></header>
+      <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><button type="button" class="lang"></button><button type="button" class="connect-action" id="who"></button></header>
       <div class="w"><h1 id="meh"></h1><div id="have"></div></div>
     </div>
     <div class="mbody"><div class="w" id="sum"></div></div>
   </main>
 </div>
 
-<div class="w"><footer><nav><button type="button" id="addr" data-t="addr"></button></nav><p id="src"></p><noscript><p>页面要用到脚本，请换手机自带的浏览器打开。<br>This page needs JavaScript. Please open it in your phone’s browser.</p></noscript></footer></div>
+<div class="w"><footer><p id="src"></p><noscript><p>页面要用到脚本，请换手机自带的浏览器打开。<br>This page needs JavaScript. Please open it in your phone’s browser.</p></noscript></footer></div>
 
 <dialog id="sheet" aria-labelledby="sTitle"><div class="box">
   <div class="top"><h2 id="sTitle"></h2><button type="button" id="sClose" data-t="close"></button></div>
@@ -101,12 +130,13 @@
 </div></dialog>
 <p id="toast" role="status"></p>
 <script src="config.js"></script>
-<script src="lang.js"></script>
+<script src="lang.js?preview=20261226-quote2"></script>
 <script src="data.js"></script>
 <script src="chain.js"></script>
 <script src="contract.js"></script>
 <script src="past.js"></script>
 <script src="avatar.js"></script>
-<script src="app.js"></script>
+<script src="app.js?preview=20261226-1630"></script>
+<script src="bem-entry.js?preview=20261226-quote2"></script>
 </body>
 </html>

@@ -52,6 +52,9 @@ function drawPool() {
   const w = P.rate * WEEK;
   $('pd').textContent = fmt(w / 7); $('pwk').textContent = fmt(w); $('pm').textContent = fmt(w * (1 - C.poolShare)); $('pw').textContent = fmt(w * C.poolShare);
   $('s3d').textContent = t('s3d', hour(monday(weekOf(nowS()) + 1)) + z());
+  const status = $('proofStatus'), updated = $('proofUpdated');
+  if (status) status.textContent = t(P.chain ? (P.old ? 'proofStatusFallback' : 'proofStatusLive') : 'proofStatusReading');
+  if (updated) updated.textContent = t('proofUpdated', when(Date.now() / 1000));
 }
 
 /* ---------- 投票框：没连钱包也能算 ---------- */
@@ -63,10 +66,10 @@ const room = () => Math.max(0, capNow() - stake()), fill1 = () => down(Math.min(
 function drawVote() {
   const n = down(num($('n'))), cap = capNow(), tot = stake() + n, all = P.all + n + idle(), low = all < C.minVotes, over = Math.min(n, tot - cap);
   const got = get(Math.min(tot, cap), n + idle());
-  $('g').textContent = fmt(got, 1); $('ap').textContent = tot ? fmt(got * 52 / tot * 100) : '0';
-  $('gl').textContent = t(stake() ? 'estAfter' : 'est');
+  $('g').textContent = fmt(P.all);
+  $('gl').textContent = t('boardCurrent');
   $('lim').textContent = !S || S.noNft ? '' : `${stake() ? t('voted', fab2(stake())) + '\n' : ''}${t('capIs', fmt(cap))}`;
-  $('all').textContent = low ? t('low', fmt(C.minVotes)) : `${t('board', fmt(P.all), P.chain || C.demo, P.old)}\n${day(P.at)} ${clock(P.at)}${z()}`;
+  $('all').textContent = low ? t('low', fmt(C.minVotes)) : `${P.chain || C.demo ? t('boardLive') : t('boardSnapshot')}\n${day(P.at)} ${clock(P.at)}${z()}`;
   const lack = S && !C.demo && n > S.wallet, tip = $('t'); tip.hidden = !lack && !(n > 0 && over > 0);
   tip.textContent = lack ? t('lack', fab2(S.wallet)) : gatesNow() ? t('over', fmt(cap)) : t('overNone', fmt(C.baseCap));
   // 开过账户的，自动续投在「我的」里改
@@ -75,7 +78,7 @@ function drawVote() {
 const setN = v => { $('n').value = fmt(v, 2); drawVote(); };
 $('n').addEventListener('input', () => { touched = true; drawVote(); }); $('au').addEventListener('change', drawVote);
 $('f').querySelector('.auto').addEventListener('click', e => { if (S && S.acct) { e.preventDefault(); location.hash = 'me'; } });
-// 没填合约地址、还没上榜、还没到第一周，或者项目方退出了，都不能投
+// 页面只在链上条件满足时开放投票；内部状态不作为产品文案展示
 function can() { return C.demo || (C.live && (!P.chain || (P.bound && P.started && !P.gone && !P.off && P.active && P.pair !== false))); }
 function drawHead() {
   $$('[data-connect]').forEach(x => { x.textContent = t(S ? 'mine' : 'connect'); });
@@ -122,27 +125,18 @@ dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
 const btn = (label, fn, o = {}) => { const x = el('button', { type: 'button', textContent: label, className: (o.go ? 'go' : 'btn') + (o.alt ? ' alt' : ''), disabled: !!o.off || busy }); if (o.key) x.dataset.act = o.key; x.addEventListener('click', fn); return x; };
 const noBtn = label => el('button', { type: 'button', className: 'no', textContent: label, onclick: closeSheet });
 const toast = x => { $('toast').textContent = up() ? '' : x; $('prog').textContent = up() ? x : ''; clearTimeout(toast.t); if (x && !busy) toast.t = setTimeout(() => { $('toast').textContent = ''; }, C.demo ? 4500 : 9000); };
-$('addr').addEventListener('click', async () => {
-  const link = v => el('a', { href: C.explorer + v, target: '_blank', rel: 'noopener noreferrer', textContent: v }), list = x => el('dl', { className: 'addr' }, ...x.flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', {}, link(v))]));
-  const base = [['FAB', C.fab], [t('aFabx'), C.fabx]], title = t('addr');
-  if (!C.live) return sheet(title, [el('p', { textContent: t('addrSoon') }), list(base)]);
-  const all = w => [...(S && S.acct ? [[t('aMine'), S.acct]] : []), [t('aSplit'), C.splitter], [t('aList'), C.adapter], ...(w ? [[t('aHold'), w.holder], [t('aOps'), w.ops], [t('aEco'), w.eco]] : []), ...base];
-  const show = w => sheet(title, list(all(w)));
-  show(); const w = await Promise.all([Contract.wiring(), Contract.payees()]).then(x => Object.assign({}, ...x), () => null); if (w && up() && $('sTitle').textContent === title) show(w);
-});
-
 /* ---------- 排行榜：一页十个 ---------- */
 let B = null, boardErr = false, pg = 0;
 const label = x => (x.id ? `#${x.id} · ${t('gates', fmt(D.gates(x.id)))}` : t('noNft'));
 const face = (x, o) => (x.id ? A.tile(x.id, o) : A.art(x.who, o));
 function drawBoard() {
-  const list = B || [], n = list.length, all = Math.ceil(n / 10), open = can(); pg = Math.min(pg, Math.max(0, all - 1));
+  const list = B || [], n = list.length, all = Math.ceil(Math.max(n, 10) / 10), open = can(); pg = Math.min(pg, Math.max(0, all - 1));
   const mine = S ? list.findIndex(x => x.who === S.me) : -1;
   const line = (x, k) => el('li', { className: k === mine ? 'you' : '' }, el('span', { className: 'r', textContent: k + 1 }), face(x, { small: true, lazy: true }), el('div', { className: 'm' }, k === mine ? t('you') : short(x.who), el('small', { textContent: label(x) })), el('span', { className: 'f', textContent: fab(x.fab) }));
   // 前三名没坐满，就把空位画出来；自己不在这一页，也接在最后
   const ghost = k => el('li', { className: 'gh' }, el('span', { className: 'r', textContent: k + 1 }), el('i', { textContent: '?' }), el('div', { className: 'm', textContent: t('empty') }), text(''));
   const empty = !open || !!B;
-  $('bd').replaceChildren(...list.slice(pg * 10, pg * 10 + 10).map((x, i) => line(x, pg * 10 + i)), ...(empty && n < 3 ? [0, 1, 2].slice(n).map(ghost) : []), ...(mine >= 0 && Math.floor(mine / 10) !== pg ? [line(list[mine], mine)] : []));
+  $('bd').replaceChildren(...list.slice(pg * 10, pg * 10 + 10).map((x, i) => line(x, pg * 10 + i)), ...(n < 10 ? Array.from({ length: 10 - n }, (_, i) => ghost(n + i)) : []), ...(mine >= 0 && Math.floor(mine / 10) !== pg ? [line(list[mine], mine)] : []));
   $('pg').hidden = all < 2; $('pn').textContent = `${pg + 1} / ${all}`; $('pv').disabled = !pg; $('nx').disabled = pg >= all - 1;
   $('ours').hidden = !n; $('ours').textContent = t('total', fmt(n), fab(sum(list, x => x.fab)));
   $('nb').hidden = empty && n >= 10; $('nbt').hidden = !open || (!B && !boardErr);
@@ -328,7 +322,8 @@ function drawMe() {
     else strip.append(...n.slice(0, more === 1 ? 7 : 6).map((x, k) => nftCard(x, k ? {} : { onColor: paint })), ...(more > 1 ? [el('li', { style: 'width:auto;background:none' }, el('button', { type: 'button', className: 'rest', id: 'rest', textContent: t('moreNft', fmt(more)), onclick: allNfts }))] : []));
     have.replaceChildren(strip, el('dl', { className: 'sums' }, g ? el('div', {}, el('dt', { textContent: n.length > 1 ? t('gatesOf', fmt(n.length)) : t('gatesOne') }), el('dd', { id: 'mGates', textContent: fmt(g) })) : '', el('div', {}, el('dt', { textContent: t('capLabel') }), el('dd', { id: 'mCap', textContent: S.noNft ? '–' : fmt(cap) }))));
   }
-  $('sum').replaceChildren(...(S.live ? mineLive(cap) : [el('div', { className: 'col' }, nums([[t('inWallet'), fab2(S.wallet)], [t('full'), fab(get(cap, cap))]]), note('vote', t('notOpen')))]));
+  const currentCap = S.noNft ? C.baseCap : cap;
+  $('sum').replaceChildren(...(S.live ? mineLive(cap) : [el('div', { className: 'col' }, nums([[t('inWallet'), fab2(S.wallet)], [t('capCurrent'), fmt(currentCap)]]), note('vote', t('notOpen')))]));
 }
 const nums = list => el('dl', { className: 'two' }, ...list.map(([k, v, id]) => el('div', {}, el('dt', { textContent: k }), el('dd', { textContent: v, className: String(v).length > 7 ? 'long' : '', ...(id ? { id } : {}) }))));
 const note = (k, v, ...acts) => { const x = el('div', { className: 'say' }, el('p', { textContent: v }), ...acts); x.dataset.k = k; return x; };
@@ -345,9 +340,9 @@ function voteNote(need) {
   return need > 0 ? now + t(!S.auto ? 'nNoAuto' : need < 1 ? 'nSmall' : 'nAuto') : '';
 }
 function mineLive(cap) {
-  const need = S.stake - S.used, counted = Math.min(S.used, S.capNow), one = [], two = [], fresh = !S.stake;
-  const est = S.used ? get(counted) : S.auto && !shut() ? get(Math.min(S.stake, S.capNow), need) : 0;
-  one.push(nums(fresh ? [[t('staked'), '0', 'mStake'], [t('full'), fab(get(cap, cap))]] : [[t('staked'), S.stake >= 1e5 ? fmt(Math.floor(S.stake)) : fab2(S.stake), 'mStake'], [t('est'), fab(est), 'mEst']]));
+  const need = S.stake - S.used, one = [], two = [], fresh = !S.stake;
+  const currentCap = S.noNft ? C.baseCap : cap;
+  one.push(nums(fresh ? [[t('staked'), '0', 'mStake'], [t('capCurrent'), fmt(currentCap), 'mCapCurrent']] : [[t('staked'), S.stake >= 1e5 ? fmt(Math.floor(S.stake)) : fab2(S.stake), 'mStake'], [t('capCurrent'), fmt(currentCap), 'mCapCurrent']]));
   const vt = voteNote(need); if (vt) one.push(note('vote', vt, S.acct && need > 0 && !shut() ? btn(t('recast'), recast, { key: 'recast' }) : ''));
   const later = S.started && !S.bad && S.capNow < cap, miss = S.acct ? S.nfts.filter(n => !n.noted) : [], free = miss.filter(n => n.free).length;
   if (later || miss.length) one.push(note('nft', `${later ? joins() + t('capWeek', fmt(S.capNow)) : ''}${free ? t('free', free) : ''}${miss.length ? t('noteHow') : ''}`.trim(), miss.length ? btn(t('note'), () => act('doNote', J.note(miss.map(n => n.id)), { info: { key: 'note' } }), { key: 'note' }) : ''));
@@ -398,6 +393,11 @@ function drawWords() {
   $$('[data-a]').forEach(e => e.setAttribute('aria-label', t(e.dataset.a))); $('id').placeholder = t('find');
   $$('.lang').forEach(e => { e.textContent = t('other'); e.setAttribute('aria-label', t('otherName')); });
   $('src').textContent = t(C.source ? 'sourceLive' : 'sourceSoon');
+  [['proofFabAddr', 'proofFabLink', C.fab], ['proofVoteAddr', 'proofVoteLink', C.fabx], ['proofCrewAddr', 'proofCrewLink', C.adapter]].forEach(([id, link, address]) => {
+    const a = $(id), l = $(link);
+    if (a) { a.textContent = address; a.href = C.explorer + address; }
+    if (l) l.href = C.explorer + address;
+  });
 }
 $$('.lang').forEach(x => x.addEventListener('click', () => {
   if (busy) return; t.set(t.now() === 'en' ? 'zh' : 'en'); toast(''); $('hit').hidden = true; delete $('have').dataset.key;

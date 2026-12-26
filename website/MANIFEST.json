@@ -1,0 +1,72 @@
+{
+  "baseline_archive": "fab-bem-dual-entry-v2-upload.zip",
+  "baseline_sha256": "8c2daea09e4531783f76a61db9779eaad4ca70f6ff3dfabca869271245ff8fc7",
+  "restored_source_files": [
+    "43.webp",
+    "6182.webp",
+    "815.webp",
+    "8888.webp",
+    "MANIFEST.json",
+    "QA-REPORT.md",
+    "README.en.md",
+    "README.zh-CN.md",
+    "SHA256SUMS",
+    "app.js",
+    "archivo.woff2",
+    "avatar.js",
+    "bem-entry.js",
+    "bem-preview.css",
+    "bem-preview.html",
+    "bem-preview.js",
+    "chain.js",
+    "config.js",
+    "contract.js",
+    "data.js",
+    "deweb-icon.png",
+    "index.html",
+    "lang.js",
+    "past.js",
+    "style.css"
+  ],
+  "intentional_shared_changes": [
+    "app.js",
+    "config.js",
+    "index.html",
+    "style.css",
+    "lang.js"
+  ],
+  "intentional_new_files": [
+    "bem-entry.js"
+  ],
+  "unchanged_baseline_files": [
+    "43.webp",
+    "6182.webp",
+    "815.webp",
+    "8888.webp",
+    "archivo.woff2",
+    "avatar.js",
+    "bem-preview.css",
+    "bem-preview.html",
+    "bem-preview.js",
+    "chain.js",
+    "contract.js",
+    "data.js",
+    "deweb-icon.png",
+    "past.js"
+  ],
+  "preview_url": "http://127.0.0.1:4174/index.html",
+  "archive_output": "fab-bem-dual-entry-v1-restored-final-upload.zip",
+  "safety": "No upload, wallet signing, or transaction was performed.",
+  "quote_validation": {
+    "quoter": "0x8928074ca1b241d8ec02815881c1af11e8bc5219",
+    "rpcs": [
+      "https://rpc.xlayer.tech",
+      "https://xlayerrpc.okx.com"
+    ],
+    "inputs": {
+      "2 BEM": "125.0494198 FAB raw, 125.05 FAB displayed",
+      "100 BEM": "6140.39536082 FAB raw, 6140.4 FAB displayed"
+    },
+    "gate_copy": "每个门按 10 FAB 计算；100 个门 = 1,000 FAB；154 个门 = 1,540 FAB；多个 NFT 的门数可以合并。"
+  }
+}
