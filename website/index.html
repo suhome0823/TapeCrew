@@ -19,7 +19,7 @@
 <p class="leave soon" id="rule" role="status" hidden></p>
 <div id="home">
   <div class="hero" id="hero">
-    <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><a class="bem-link" href="bem-preview.html">FAB / BEM</a><button type="button" class="lang"></button><button type="button" class="connect-action" data-connect></button></header>
+    <header><a class="logo" href="#">TapeCrew<span lang="zh">拼好矿</span></a><a class="bem-link" href="#f">FAB / BEM</a><button type="button" class="lang"></button><button type="button" class="connect-action" data-connect></button></header>
     <div class="stage">
       <div class="head"><h1 data-h="h1"></h1><p class="lead" data-t="lead"></p></div>
       <ul class="reel" id="reel" tabindex="0" data-a="reel"></ul>
@@ -29,16 +29,19 @@
           <button type="button" class="bem-entry-tab" data-bem-mode="bem" aria-selected="false" data-bem-zh="用 BEM 参与" data-bem-en="Participate with BEM">用 BEM 参与</button>
         </div>
         <section class="bem-entry-panel" id="bemEntryPanel" hidden aria-label="BEM participation">
-          <p class="bem-entry-intro" data-bem-zh="输入 BEM 数量，读取实时 BEM/FAB 报价。正式参与仍沿用原版钱包流程。" data-bem-en="Enter BEM, read the live BEM/FAB quote, then continue through the original wallet flow."></p>
+          <p class="bem-entry-intro" data-bem-zh="读取实时 BEM/FAB 报价。报价只作换算预览，当前页面不会执行 BEM→FAB 兑换。" data-bem-en="Read the live BEM/FAB quote. This is a conversion preview; this page does not execute a BEM→FAB swap yet."></p>
           <label class="line in bem-entry-line"><span><span data-bem-zh="输入 BEM 数量" data-bem-en="BEM amount"></span></span><input id="bemEntryAmount" inputmode="decimal" value="100" autocomplete="off"><em>BEM</em></label>
-          <div class="bem-entry-quote"><span data-bem-zh="预计可兑换 FAB" data-bem-en="Estimated FAB"></span><strong id="bemEntryFab">—</strong></div>
+          <div class="bem-entry-quote"><span data-bem-zh="报价换算（预览）" data-bem-en="Quoted FAB (preview)"></span><strong id="bemEntryFab">—</strong></div>
           <p class="bem-entry-rate" id="bemEntryRate" data-bem-zh="等待读取链上报价" data-bem-en="Waiting for the live quote"></p>
-          <button type="button" class="go bem-entry-cta" id="bemEntryContinue" data-bem-zh="继续参与" data-bem-en="Continue">继续参与</button>
+          <button type="button" class="go bem-entry-cta" id="bemEntryContinue" disabled data-bem-zh="继续参与" data-bem-en="Continue">继续参与</button>
         </section>
+        <p class="bem-entry-handoff" id="bemEntryHandoff" role="status" hidden></p>
         <label class="line in"><span><span data-t="amount"></span><small id="lim"></small></span><input id="n" inputmode="decimal" enterkeyhint="done" value="100" data-a="amountAria"><em>FAB</em></label>
         <div class="line board-line"><span><span id="gl"></span><small id="all"></small></span><output id="g" for="n">–</output><em data-t="votesUnit"></em></div>
         <p class="tip" id="t" role="status" hidden></p>
-        <label class="auto"><b data-t="auto"></b><input type="checkbox" class="sw" id="au" role="switch" checked></label>
+        <p class="vote-availability" id="voteAvailability" role="status" aria-live="polite"></p>
+        <label class="auto"><span><b data-t="auto"></b><small id="autoHint"></small></span><input type="checkbox" class="sw" id="au" role="switch" checked></label>
+        <p class="vote-guidance" id="voteGuidance" role="note"></p>
         <button class="go" id="go"></button>
       </form>
     </div>

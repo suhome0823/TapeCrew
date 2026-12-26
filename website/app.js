@@ -19,7 +19,7 @@ const day = x => say(x, { month: t.now() === 'en' ? 'short' : 'numeric', day: 'n
 const when = x => (t.now() === 'en' ? `${say(x, { weekday: 'short' })}, ${day(x)}, ${clock(x)}` : `${day(x)} ${hour(x)}`), at = x => when(x) + z();
 
 /* ---------- 奖池：和 Fab X 官网同一个算法 ---------- */
-let P = { rate: C.snapshot.rate, all: C.snapshot.votes, ours: 0, reward: 0, at: Date.parse(C.snapshot.at) / 1000, chain: false, skew: 0 };
+let P = { rate: C.snapshot.rate, all: C.snapshot.votes, ours: 0, reward: 0, at: Date.parse(C.snapshot.at) / 1000, chain: false, readError: false, skew: 0 };
 const nowS = () => Date.now() / 1000 + P.skew;
 // 这一周到周一为止的奖池：每秒产出 × 15% × 秒数；Fab X 已经定下数的，用它的数
 const poolWeek = () => { const s = monday(weekOf(nowS())); return P.reward || P.rate * C.poolShare * (s + WEEK - Math.max(s, C.poolFrom)); };
@@ -42,19 +42,25 @@ function drawRule() {
 }
 function leaving({ exitAt, gone, active, off: pause, pair, unproven }) { const off = active === false, bad = pair === false; $('leave').hidden = !exitAt && !gone && !off && !pause && !bad; $('leave').textContent = bad ? t('bPair') : gone ? t('bGone') : pause ? t('bPause') : off ? t(unproven ? 'bUnproven' : 'bStop') : exitAt ? t('bExit', at(exitAt)) : ''; }
 async function readPool() {
-  const p = C.live ? await Contract.base() : await Contract.pool();
-  if (C.live) { leaving(p); ruling(p); drawRule(); }
-  // 这次没读全的，票数和产出先用上次读到的
-  P = { ...p, ...(p.old ? { rate: P.rate, all: P.all, ours: P.ours, reward: 0 } : {}), at: p.t, chain: true, skew: p.t - Date.now() / 1000 };
-  drawPool(); drawVote(); drawHead(); if (C.live) drawCaps();
+  try {
+    const p = C.live ? await Contract.base() : await Contract.pool();
+    if (C.live) { leaving(p); ruling(p); drawRule(); }
+    // 这次没读全的，票数和产出先用上次读到的；链上确认前不把快照当成当前票数
+    P = { ...p, ...(p.old ? { rate: P.rate, all: P.all, ours: P.ours, reward: 0 } : {}), at: p.t, chain: true, readError: false, skew: p.t - Date.now() / 1000 };
+    drawPool(); drawVote(); drawHead(); if (C.live) drawCaps();
+  } catch (e) {
+    P = { ...P, chain: false, readError: true };
+    drawPool(); drawVote(); drawHead();
+    throw e;
+  }
 }
 function drawPool() {
   const w = P.rate * WEEK;
   $('pd').textContent = fmt(w / 7); $('pwk').textContent = fmt(w); $('pm').textContent = fmt(w * (1 - C.poolShare)); $('pw').textContent = fmt(w * C.poolShare);
   $('s3d').textContent = t('s3d', hour(monday(weekOf(nowS()) + 1)) + z());
   const status = $('proofStatus'), updated = $('proofUpdated');
-  if (status) status.textContent = t(P.chain ? (P.old ? 'proofStatusFallback' : 'proofStatusLive') : 'proofStatusReading');
-  if (updated) updated.textContent = t('proofUpdated', when(Date.now() / 1000));
+  if (status) status.textContent = t(P.chain ? (P.old ? 'proofStatusFallback' : 'proofStatusLive') : P.readError ? 'proofStatusError' : 'proofStatusReading');
+  if (updated) updated.textContent = P.chain ? t('proofUpdated', when(P.at)) : t(P.readError ? 'proofUpdatedUnavailable' : 'proofUpdatedReading');
 }
 
 /* ---------- 投票框：没连钱包也能算 ---------- */
@@ -66,23 +72,41 @@ const room = () => Math.max(0, capNow() - stake()), fill1 = () => down(Math.min(
 function drawVote() {
   const n = down(num($('n'))), cap = capNow(), tot = stake() + n, all = P.all + n + idle(), low = all < C.minVotes, over = Math.min(n, tot - cap);
   const got = get(Math.min(tot, cap), n + idle());
-  $('g').textContent = fmt(P.all);
+  $('g').textContent = P.chain ? fmt(P.all) : '—';
   $('gl').textContent = t('boardCurrent');
   $('lim').textContent = !S || S.noNft ? '' : `${stake() ? t('voted', fab2(stake())) + '\n' : ''}${t('capIs', fmt(cap))}`;
-  $('all').textContent = low ? t('low', fmt(C.minVotes)) : `${P.chain || C.demo ? t('boardLive') : t('boardSnapshot')}\n${day(P.at)} ${clock(P.at)}${z()}`;
+  $('all').textContent = !P.chain ? t(P.readError ? 'boardError' : 'boardReading') : low ? t('low', fmt(C.minVotes)) : `${P.chain || C.demo ? t('boardLive') : t('boardSnapshot')}\n${day(P.at)} ${clock(P.at)}${z()}`;
   const lack = S && !C.demo && n > S.wallet, tip = $('t'); tip.hidden = !lack && !(n > 0 && over > 0);
   tip.textContent = lack ? t('lack', fab2(S.wallet)) : gatesNow() ? t('over', fmt(cap)) : t('overNone', fmt(C.baseCap));
   // 开过账户的，自动续投在「我的」里改
-  const own = S && S.acct, au = $('au'); if (own) au.checked = S.auto; au.disabled = !!own;
+  const own = S && S.acct, au = $('au');
+  if (!S) { au.checked = false; au.disabled = true; }
+  else if (own) { au.checked = S.auto; au.disabled = true; }
+  else { au.checked = true; au.disabled = false; }
+  const ah = $('autoHint'); if (ah) ah.textContent = !S ? t('autoHintDisconnected') : own ? t('autoHintActive') : t('autoHintNew');
 }
 const setN = v => { $('n').value = fmt(v, 2); drawVote(); };
 $('n').addEventListener('input', () => { touched = true; drawVote(); }); $('au').addEventListener('change', drawVote);
 $('f').querySelector('.auto').addEventListener('click', e => { if (S && S.acct) { e.preventDefault(); location.hash = 'me'; } });
 // 页面只在链上条件满足时开放投票；内部状态不作为产品文案展示
-function can() { return C.demo || (C.live && (!P.chain || (P.bound && P.started && !P.gone && !P.off && P.active && P.pair !== false))); }
+function can() { return C.demo || (C.live && P.chain && P.bound && P.started && !P.gone && !P.off && P.active && P.pair !== false); }
+function voteReason() {
+  if (!P.chain) return t(P.readError ? 'voteReadError' : 'voteLoading');
+  if (P.gone) return t('nGone');
+  if (P.off) return t('nPaused');
+  if (P.pair === false) return t('votePair');
+  if (!P.bound) return t('voteUnbound');
+  if (!P.started) return t('voteNotStarted', at(P.genesis));
+  if (P.active === false) return t('voteInactive');
+  return can() ? t('voteReady') : t('soon');
+}
 function drawHead() {
   $$('[data-connect]').forEach(x => { x.textContent = t(S ? 'mine' : 'connect'); });
-  $('go').textContent = t(P.gone ? 'stopped' : P.off ? 'paused' : P.active === false || P.pair === false ? 'wait' : can() ? 'vote' : 'soon'); $('go').disabled = !can() || busy;
+  const ready = can(), reason = $('voteAvailability');
+  $('go').textContent = t(!P.chain ? 'voteLoadingShort' : P.gone ? 'stopped' : P.off ? 'paused' : P.active === false || P.pair === false ? 'wait' : ready ? 'vote' : 'soon');
+  $('go').disabled = !ready || busy;
+  if (reason) { reason.textContent = voteReason(); reason.className = 'vote-availability ' + (ready ? 'ready' : 'waiting'); }
+  const guidance = $('voteGuidance'); if (guidance) guidance.textContent = t('voteGuidance');
 }
 function toBox() { $('f').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); $('n').focus({ preventScroll: true }); $('n').select(); }
 $('f').addEventListener('submit', async e => {
@@ -250,7 +274,7 @@ async function connect(stay) {
     // 读的时候换了账户：这份数据不是现在这个钱包的
     if (!C.demo && S.me !== Chain.me) { S = null; throw Object.assign(new Error('switched'), { say: t('switched') }); }
     toast(''); if (!touched && !stay) $('n').value = fmt(fill1(), 2); if (!stay) { location.hash = 'me'; route(); }
-  } catch (e) { busy = false; if (!Chain.me) S = null; toast(Chain.explain(e)); }
+  } catch (e) { busy = false; if (!Chain.me) S = null; const cancelled = !Chain.me && (e?.code === 4001 || /reject|denied/i.test(e?.message || '')); toast(cancelled ? t('connectCancelled') : Chain.explain(e)); }
   drawHead(); drawVote(); drawBoard();
 }
 $$('[data-connect]').forEach(x => x.addEventListener('click', () => { if (S) location.hash = 'me'; else connect(); }));
