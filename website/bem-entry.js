@@ -1,42 +1,69 @@
-(() => {
-  const $ = id => document.getElementById(id);
+// 「用 BEM 参与」那一栏：输入 BEM，读链上报价，算出能换到多少 FAB。兑换和投票在 bem-swap.js，确认框在 app.js。
+window.BemEntry = (() => {
+  const $ = id => document.getElementById(id), T = (...a) => window.T(...a), W = window.BemSwap;
   const tabs = [...document.querySelectorAll('[data-bem-mode]')];
-  const form = $('f');
-  const panel = $('bemEntryPanel');
-  const amount = $('bemEntryAmount');
-  const fab = $('bemEntryFab');
-  const rate = $('bemEntryRate');
-  const continueButton = $('bemEntryContinue');
-  const handoff = $('bemEntryHandoff');
-  const BEM = window.SITE?.bem || '0x60e62efa9405d6873c5deabd4e6cc91c25363952';
-  const FAB = window.SITE?.fab || '0x72f349b1eee7833b26f8c81a8410775a4e231ed2';
-  const QUOTER = window.SITE?.bemQuoter || '0x8928074ca1b241d8ec02815881c1af11e8bc5219';
-  const RPCS = window.SITE?.rpc || ['https://rpc.xlayer.tech', 'https://xlayerrpc.okx.com'];
-  const word = x => BigInt(x).toString(16).padStart(64, '0');
-  const quoteData = raw => '0x' + 'aa9d21cb' + [word('0x20'), word(BEM), word(FAB), word('0x2328'), word('0xb4'), word('0x0'), word('0x1'), word(raw), word('0x100'), word('0x0')].join('');
-  const fmt = n => Number(n).toLocaleString(document.documentElement.lang === 'en' ? 'en-US' : 'zh-CN', { maximumFractionDigits: 2 });
-  const copy = () => { const en = document.documentElement.lang === 'en'; document.querySelectorAll('[data-bem-zh]').forEach(el => { el.textContent = en ? el.dataset.bemEn : el.dataset.bemZh; }); };
-  let lastQuote = null, lastBem = null;
-  const setMode = mode => { form.classList.toggle('bem-active', mode === 'bem'); panel.hidden = mode !== 'bem'; tabs.forEach(x => { const on = x.dataset.bemMode === mode; x.classList.toggle('active', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); }); if (mode === 'bem') handoff.hidden = true; };
-  tabs.forEach(x => x.addEventListener('click', () => setMode(x.dataset.bemMode)));
-  continueButton.addEventListener('click', () => {
-    if (!Number.isFinite(lastQuote) || !lastBem) return;
-    const n = $('n'); n.value = fmt(lastQuote); n.dispatchEvent(new Event('input', { bubbles: true }));
-    const en = document.documentElement.lang === 'en';
-    handoff.textContent = en ? `Quote only: ${fmt(lastBem)} BEM ≈ ${fmt(lastQuote)} FAB. No BEM→FAB swap has run yet; the main FAB card is showing the quoted FAB amount, and a real vote still requires your wallet.` : `报价预览：${fmt(lastBem)} BEM ≈ ${fmt(lastQuote)} FAB。当前还没有执行 BEM→FAB 兑换；主投票卡现在显示的是报价对应的 FAB 数量，真正投票仍需连接钱包并确认。`;
-    handoff.hidden = false; setMode('fab'); n.focus(); n.select();
-  });
-  const rpc = async (method, params) => { let last; for (const url of RPCS) { const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 12000); try { const r = await fetch(url, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({jsonrpc:'2.0',id:Date.now(),method,params}), signal: ctl.signal }); if (!r.ok) throw Error(`${url} HTTP ${r.status}`); const j = await r.json(); if (j.error) throw Error(j.error.message || 'RPC error'); if (j.result == null || j.result === '0x') throw Error('RPC returned an empty result'); return j.result; } catch (e) { last=e; } finally { clearTimeout(timer); } } throw last || Error('RPC unavailable'); };
-  const parseFab = result => { const hex = String(result || '').replace(/^0x/, ''); if (hex.length < 64) throw Error('Quote result is too short'); const out = Number(BigInt('0x' + hex.slice(0, 64))) / 1e8; if (!Number.isFinite(out)) throw Error('Quote result is not finite'); return out; };
-  const read = async () => {
-    const n = Number(String(amount.value).replace(/[, \s]/g,'')); lastQuote = null; lastBem = null; continueButton.disabled = true;
-    if (!Number.isFinite(n) || n <= 0) { fab.textContent='—'; rate.dataset.bemZh='请输入大于 0 的 BEM 数量'; rate.dataset.bemEn='Enter a BEM amount greater than 0'; copy(); return; }
-    fab.textContent='…'; rate.dataset.bemZh='正在读取链上报价'; rate.dataset.bemEn='Reading the live on-chain quote'; copy();
-    try { const result = await rpc('eth_call', [{to: QUOTER, data: quoteData(Math.floor(n * 1e8))}, 'latest']); const out = parseFab(result); lastQuote = out; lastBem = n; fab.textContent = fmt(out); rate.dataset.bemZh=`1 BEM ≈ ${fmt(out/n)} FAB（仅报价预览）`; rate.dataset.bemEn=`1 BEM ≈ ${fmt(out/n)} FAB (quote preview only)`; continueButton.disabled = false; }
-    catch (_) { fab.textContent='—'; rate.dataset.bemZh='暂时无法读取链上报价'; rate.dataset.bemEn='Live quote temporarily unavailable'; }
-    copy();
+  const form = $('f'), panel = $('bemEntryPanel'), amount = $('bemEntryAmount'), fab = $('bemEntryFab'), rate = $('bemEntryRate'), go = $('bemEntryContinue'), handoff = $('bemEntryHandoff'), fill = $('bemFill');
+  const E8 = 100000000n, FRESH = 30000; // 报价超过 30 秒就重读
+  const show = W.show; // 写出来只舍不进：页面上的数不会比报价多
+  const units = text => { const m = /^(\d{0,12})(?:\.(\d*))?$/.exec(W.plain(text)); return m && (m[1] || m[2]) ? BigInt(m[1] || 0) * E8 + BigInt((m[2] || '').slice(0, 8).padEnd(8, '0')) : 0n; };
+  // BEM 单价高，少写几位会差出不少，写到四位
+  const show4 = raw => (Number(raw / 10000n) / 10000).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  const clock = at => new Date(at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+
+  let quote = null;  // 现在这个输入的报价：{ bem, fab, min, at }，输入一变就作废
+  let carry = null;  // 换完了还没投的那一份：{ bem, got, text }，已经填进 FAB 投票框。原件记在浏览器里，见 contract.js 的 carry
+  let told = '';     // 提过哪一份了：用户把数改掉以后，不再自己填回去
+  let wait = '';     // 上一次还没有结果：这句话一直挂着，两栏都看得到
+  let state = 'idle', turn = 0;
+  const on = () => form.classList.contains('bem-active');
+  function draw() {
+    rate.textContent = state === 'ready' || state === 'small' && quote ? state === 'small' ? T('bemSmall') : T('bemRate', show(quote.fab * E8 / quote.bem), clock(quote.at)) : T({ idle: 'bemIdle', empty: 'bemEmpty', reading: 'bemReading', failed: 'bemFailed', small: 'bemSmall' }[state]);
+    fab.textContent = quote ? show(quote.fab) + ' FAB' : state === 'reading' ? '…' : '—';
+    // 投票框里的数被改过、被重填过，这句话就不再对得上，收起来
+    if (carry && $('n').value !== carry.text) carry = null;
+    handoff.hidden = !wait && (!carry || on());
+    handoff.textContent = wait || (carry ? T('bemHandoff', W.full(carry.bem), carry.text, carry.low) : '');
+  }
+  const changed = () => { draw(); document.dispatchEvent(new Event('bem:quote')); };
+  // 每次读都编号。先发的后到，不能盖掉现在这个输入的报价。soft：同一个输入的定时刷新，旧报价留到新的回来
+  async function read(soft) {
+    const my = ++turn, bem = units(amount.value);
+    if (!soft || !quote || quote.bem !== bem) quote = null;
+    if (!bem) { state = 'empty'; return changed(); }
+    if (!quote) state = 'reading'; changed();
+    let out = 0n, bad = false;
+    try { out = await W.quote(bem); } catch { bad = true; }
+    if (my !== turn) return;
+    if (bad || !out) { quote = null; state = 'failed'; } else { quote = { bem, fab: out, min: W.floor(out), at: Date.now() }; state = quote.min < E8 ? 'small' : 'ready'; }
+    changed();
+  }
+  const mode = m => { const was = on(), bem = m === 'bem'; form.classList.toggle('bem-active', bem); panel.hidden = !bem; tabs.forEach(x => { const y = x.dataset.bemMode === m; x.classList.toggle('active', y); x.setAttribute('aria-selected', y ? 'true' : 'false'); }); if (bem && !was) read(); changed(); };
+  tabs.forEach(x => x.addEventListener('click', () => mode(x.dataset.bemMode)));
+  // 输入一变，旧报价马上作废，按钮立刻变灰，再等手停一下去读
+  amount.addEventListener('input', () => { turn++; quote = null; state = units(amount.value) ? 'reading' : 'empty'; changed(); clearTimeout(read.timer); read.timer = setTimeout(read, 260); });
+  // 在 BEM 框里按回车，等于点下面的按钮
+  amount.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); amount.blur(); if (!go.disabled) go.click(); } });
+  document.addEventListener('tc:vote', draw);
+  setInterval(() => { if (!document.hidden && on() && quote && Date.now() - quote.at > FRESH) read(true); }, 5000);
+
+  // 用满额度大约要多少 BEM。按一下填进去；钱包里没那么多，就填钱包里有的
+  let need = null, asked = '', want = 0n;
+  async function limit(room, have) {
+    const raw = BigInt(Math.floor(room * 100 + 1e-6)) * 1000000n, key = `${raw}:${Math.floor(Date.now() / 60000)}`;
+    if (key !== asked) { asked = key; if (raw !== want) need = null; want = raw; if (raw >= E8) W.need(raw).then(x => { if (raw === want) { need = x / 10000n * 10000n; limit(room, have); } }).catch(() => { asked = ''; }); }
+    const x = need == null ? null : have != null && have < need ? have / 10000n * 10000n : need;
+    fill.hidden = !x || units(amount.value) === x; if (x) { fill.textContent = T(x === need ? 'bemFill' : 'bemFillAll', show4(x)); fill.dataset.v = show4(x); }
+  }
+  fill.addEventListener('click', () => { amount.value = fill.dataset.v; amount.dispatchEvent(new Event('input', { bubbles: true })); });
+
+  mode('fab');
+  return {
+    on, limit, show4, ready: () => state === 'ready', quote: () => quote, fab: () => (quote ? Number(quote.fab / 1000000n) / 100 : 0),
+    // 点按钮的时候要一份不超过 30 秒的报价
+    fresh: async () => { if (quote && Date.now() - quote.at > FRESH) await read(); return state === 'ready' && on() ? quote : null; },
+    // 换完了没投成：把到手的 FAB 填进投票框，从那里接着投，不会再换一次。o 是浏览器里记的 { bem, got }，null 就收起来
+    swapped: o => { const n = $('n'); told = o ? o.got : ''; carry = o && { bem: BigInt(o.bem), got: BigInt(o.got), low: o.low === true, text: show(BigInt(o.got)) }; if (!carry) return draw(); n.value = carry.text; mode('fab'); n.dispatchEvent(new Event('input', { bubbles: true })); },
+    waiting: x => { wait = x; draw(); },
+    has: o => told === o.got, toFab: () => mode('fab'), toBem: () => mode('bem'), redraw: draw
   };
-  amount.addEventListener('input', () => { clearTimeout(read.timer); read.timer = setTimeout(read, 260); });
-  document.querySelectorAll('.lang').forEach(x => x.addEventListener('click', () => setTimeout(copy, 0)));
-  copy(); setMode('fab'); read();
 })();

@@ -1,19 +1,14 @@
-# TapeCrew · Strict restored build
+# TapeCrew · Website source
 
-This directory uses `fab-bem-dual-entry-v2-upload.zip` as the original DeWEB upload baseline. Only two change classes remain:
+These are the 21 files served at https://6791-2-323.tapekit.org, version `v4-live20-bem`, online since 2026-12-28.
 
-- synced contract addresses, quote configuration, and open-source inventory
-- a BEM amount field, live BEM/FAB quote, and BEM entry inside the original vote card
+- **FAB voting**: enter an amount and confirm it in your wallet.
+- **BEM voting**: enter BEM in the same vote card. The site swaps it to FAB through the BEM/FAB pool on Uniswap and then votes. You confirm the approval, the swap and the vote in your own wallet.
 
-The original FAB flow, three-step participation copy, wallet-signature explanation, NFT avatar and hero-color linkage, leaderboard, cycle dates, allowance rules, chain information, and chart are preserved. The BEM Continue button returns to the original FAB vote field and never starts wallet signing or a transaction.
+`SHA256SUMS` lists the hashes of the files in this folder, so you can compare them with the live site.
+`QA-REPORT.md` and `MANIFEST.json` are records of an earlier version. Their statement that the BEM button never starts a transaction no longer applies.
 
 Local preview:
-
-```text
-http://127.0.0.1:4174/index.html
-```
-
-Run:
 
 ```bash
 python3 -m http.server 4174 --directory .

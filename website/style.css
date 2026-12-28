@@ -18,6 +18,7 @@ header{height:60px;padding:0 20px;display:flex;align-items:center;justify-conten
 header .lang{margin-left:auto}.lang{height:40px;min-width:40px;padding:0 6px;font-weight:700;font-size:15px;white-space:nowrap;position:relative}.lang::after{content:"";position:absolute;inset:-2px}
 .pill{height:40px;padding:0 18px;border-radius:20px;background:var(--ink);color:var(--on);font-weight:600;font-size:15px;white-space:nowrap;position:relative;transition:background-color .7s,color .7s}.pill::after{content:"";position:absolute;inset:-3px 0}
 .go{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:4px 20px;border-radius:26px;background:#111;color:#fff;font-weight:700;font-size:18px;text-align:center}
+.back-me{display:block;width:max-content;margin:2px 12px 10px;padding:6px 14px;border:1px solid #111;border-radius:16px;font-size:13px;font-weight:700;line-height:20px}.back-me:hover{background:#111;color:#fff}
 .go:active,.pill:active,.btn:active{opacity:.82}.go:disabled{background:#d9d9d6;color:var(--mid)}
 .btn{min-height:40px;padding:0 18px;border-radius:20px;background:#111;color:#fff;font-weight:600;font-size:15px;white-space:nowrap;position:relative}.btn::after{content:"";position:absolute;inset:-2px 0}
 .btn.alt,.go.alt{background:none;color:inherit;box-shadow:inset 0 0 0 1.500px}.btn:disabled{background:#ececea;color:#6b6b6b;box-shadow:none}
@@ -59,7 +60,7 @@ header .lang{margin-left:auto}.lang{height:40px;min-width:40px;padding:0 6px;fon
 .line.apr output{font-size:28px;line-height:34px}.line.apr em{line-height:34px}
 .est{font-size:13px;line-height:19px;color:var(--mid);padding:0 12px 8px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .tip{font-size:15px;line-height:21px;padding:9px 12px;font-weight:600;background:#fff0c9;border-radius:12px;margin:4px 0 6px}
-.vote-availability,.vote-guidance{margin:4px 12px 8px;color:var(--mid);font-size:13px;line-height:19px}.vote-availability{font-weight:700;background:#fff7db;border-radius:10px;padding:8px 10px}.vote-availability.ready{background:#eaf5e9;color:#245a2a}.vote-guidance{margin-top:0}.bem-entry-handoff{margin:6px 12px 0;padding:10px 12px;background:#fff0c9;border-radius:12px;font-size:13px;line-height:20px;font-weight:600}
+.vote-availability,.vote-guidance{margin:4px 12px 8px;color:var(--mid);font-size:13px;line-height:19px}.vote-availability{font-weight:700;background:#fff7db;border-radius:10px;padding:8px 10px}.vote-availability.ready{background:#eaf5e9;color:#245a2a}.vote-guidance{margin-top:0}.bem-entry-handoff{margin:0 12px 8px;padding:10px 12px;background:#fff0c9;border-radius:12px;font-size:13px;line-height:20px;font-weight:600}
 .auto{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 12px 10px;cursor:pointer}
 .auto b{font-weight:600;font-size:15px;display:block;line-height:21px}.auto small{font-size:13px;line-height:18px;color:var(--mid);display:block}
 .sw{flex:none;width:54px;height:32px;border-radius:16px;background:#c9c9c9;position:relative;transition:background-color .2s}.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
@@ -134,7 +135,7 @@ dialog:not([open]){display:none}dialog[open]{display:block;animation:up .22s eas
 .box .top{position:sticky;top:0;z-index:2;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:20px 0 8px}.box h2{font-size:30px;line-height:38px}.box .top button{height:44px;padding:0 16px;border-radius:22px;background:#f0f0ee;font-weight:600}
 .rows>div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}.rows dt{color:var(--mid);white-space:nowrap}.rows dd{font-weight:700;text-align:right}
 #sBody>p{margin-top:14px;line-height:26px}#sBody>p.warn{background:#fff0c9;border-radius:14px;padding:12px 14px;font-weight:600}
-.foot{margin-top:18px;display:grid}.foot:empty{display:none}.prog{font-weight:700;margin-top:14px;line-height:25px}.prog:empty{display:none}
+.foot{margin-top:18px;display:grid}.foot:empty{display:none}.foot .btn{min-height:46px;margin-top:10px;border-radius:23px}.prog{font-weight:700;margin-top:14px;line-height:25px}.prog:empty{display:none}
 .addr dt{font-size:15px;color:var(--mid);margin-top:14px}.addr{container-type:inline-size}.addr dd{overflow-wrap:anywhere;font-weight:600;font-size:min(16px,calc(100cqw / 26.4))}.addr a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .list li{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;height:66px;border-bottom:1px solid var(--line)}.list li>b{font:800 26px/1 var(--num);font-stretch:75%}.list span small{display:block;font-size:14px;line-height:19px;color:var(--mid)}.list b small{font-size:15px;margin-left:3px}
 #toast{position:fixed;z-index:30;left:20px;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;background:#111;color:#fff;border-radius:16px;padding:14px 18px;font-weight:500;box-shadow:0 0 0 1px #444}#toast:empty{display:none}
@@ -226,19 +227,22 @@ footer nav a{display:inline-flex;align-items:center;min-height:48px;text-decorat
   .board-line em{width:30px;font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){.hero{transition:none!important}}
-.bem-link{color:inherit;font-size:13px;font-weight:800;text-decoration:none;border-bottom:1px solid currentColor;margin-right:12px}
+.bem-link{color:inherit;font-size:13px;font-weight:800;text-decoration:none;border-bottom:1px solid currentColor;margin-right:12px;flex:none;white-space:nowrap}
+/* 手机上顶栏放得下：原来 430px 以下「FAB / BEM」会折成两行，384px 以下「连接钱包」会被切掉一截 */
+@media(max-width:429px){.hero header{padding:0 16px;gap:8px}.hero .logo{font-size:21px;gap:6px}.hero .logo span{font-size:16px}.hero .bem-link{font-size:12px;margin-right:0}.hero .connect-action{font-size:13px}}
+@media(max-width:339px){html:not([lang=en]) .hero .logo span{display:none}}
 /* BEM entry is additive to the original vote card. Original FAB controls stay intact. */
 .bem-entry-switch{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 12px;padding:4px;background:#f0f0ee;border-radius:22px}
 .bem-entry-tab{min-height:40px;border:0;border-radius:18px;background:transparent;color:var(--mid);font-weight:700;cursor:pointer}
 .bem-entry-tab.active{background:#111;color:#fff}
 .bem-entry-panel{display:grid;gap:8px;margin:4px 0 2px}
 .bem-entry-panel[hidden]{display:none}
-.bem-entry-intro,.bem-entry-rate{margin:0;color:var(--mid);font-size:13px;line-height:19px}
+/* 它是 #home 里的 section，会吃到大段落的上下留白（手机 44px、桌面 84px），这里去掉 */
+#home .bem-entry-panel{padding:0}
+.bem-entry-intro,.bem-entry-rate{margin:0;padding:0 12px;color:var(--mid);font-size:13px;line-height:19px}
 .bem-entry-line{margin:0}
 .bem-entry-quote{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--line)}
 .bem-entry-quote span{color:var(--mid);font-size:13px}.bem-entry-quote strong{font:800 28px/1 var(--num)}
-.bem-entry-cta{margin-top:4px}
-.card.bem-active>label,.card.bem-active>.board-line,.card.bem-active>.tip,.card.bem-active>.auto,.card.bem-active>#go{display:none}
 
 /* Vote-card alignment and the desktop NFT/card parallel layout. */
 .bem-entry-tab{display:flex;align-items:center;justify-content:center;text-align:center;line-height:20px;padding:0 10px;white-space:nowrap}
@@ -256,4 +260,16 @@ footer nav a{display:inline-flex;align-items:center;min-height:48px;text-decorat
 @media(max-width:899px){.stage{grid-template-areas:"t" "c" "r"}.reel{width:auto;margin:26px calc(50% - 50vw) 0;padding:0 calc(50vw - var(--s)/2);justify-content:initial}.reel.few{width:980px;padding:0 340px;margin-left:calc(50% - 490px);margin-right:calc(50% - 490px)}}
 @media(max-width:359px){.bem-entry-tab{padding-left:6px;padding-right:6px;font-size:14px}.card>.line.in,.card>.board-line{gap:8px}.card>.line.in{grid-template-columns:minmax(0,1fr) auto 34px}.card>.board-line{grid-template-columns:minmax(0,1fr) auto 28px}}
 /* Keep the BEM panel self-contained after the alignment rules above. */
-.card.bem-active>label,.card.bem-active>.board-line,.card.bem-active>.tip,.card.bem-active>.auto,.card.bem-active>#go{display:none!important}
+/* 用 BEM 参与：只收起投 FAB 的数量框和按钮，预估、榜单、续投开关两栏共用 */
+.card.bem-active>label.in,.card.bem-active>#go,.card:not(.bem-active)>#bemEntryContinue{display:none!important}
+.bem-entry-line.in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;min-height:52px}.bem-entry-line.in em{width:auto}.bem-entry-line.in>span{white-space:normal}.bem-entry-line.in small{white-space:normal}
+.bem-fill{justify-self:start;max-width:100%;white-space:normal;padding:6px 12px;min-height:34px;border-radius:17px;background:var(--sun);color:#111;font-size:13px;line-height:19px;font-weight:700;text-align:left;cursor:pointer}.bem-fill[hidden]{display:none}
+/* 票数下面的说明放不下就换行，不压到右边的数 */
+.card>.board-line small{white-space:pre-line}
+.bem-entry-quote strong{white-space:nowrap}
+/* 英文的两个入口名字长，手机上字小一点 */
+@media(max-width:480px){html[lang=en] .bem-entry-tab{font-size:14px;padding:0 6px}}
+@media(max-width:374px){html[lang=en] .bem-entry-tab{font-size:12px;padding:0 4px}}
+/* 预估两行：字放不下就换行，不压数字 */
+.card>.est-line{align-items:center}.card>.est-line>span{flex:1 1 0;min-width:0;white-space:normal;line-height:19px}.card>.est-line output{width:auto;flex:none}
+.card>.est-line{padding-top:0;padding-bottom:0}.card>.est{padding-top:2px}

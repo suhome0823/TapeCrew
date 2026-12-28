@@ -47,6 +47,10 @@ window.Chain = (() => {
     'settle()': '0x11da60b4',
     'payMany(uint256,address[])': '0xf1692a96',
     'withdraw(uint256)': '0x2e1a7d4d',
+    // BEM 换 FAB 要用的：代币授权，和 Uniswap 的授权合约 Permit2
+    'allowance(address,address)': '0xdd62ed3e',
+    'approve(address,address,uint160,uint48)': '0x87517c45',
+    'allowance(address,address,address)': '0x927da105',
   };
   // 合约报的错对应 lang.js 里的哪句话
   const ERR = { '0x2bb9acf7': 'eBad', '0x4a636d30': 'eYours', '0x085de625': 'e085', '0x18c550ca': 'eId', '0xc0fc8a8a': 'eMgr', '0xd64ba91d': 'eHold', '0x6fed7d85': 'eEarly', '0x3e9e04ab': 'eLate', '0x51ec9c8b': 'eLeft', '0x3b0b5b7d': 'eFee' };
@@ -125,8 +129,8 @@ window.Chain = (() => {
     if (/"exists"|exists/.test(s)) return say('eExists');
     if (/["' ]early["'\\]/.test(s)) return say('eTue');
     if (/["' ]owner["'\\]/.test(s)) return say('eOwner');
-    if (e?.code === 4001 || /reject|denied/i.test(e?.message || '')) return say('eNo');
-    if (/timed out|abort|Failed to fetch|NetworkError/i.test(s + e)) return say('eNode');
+    if (refused(e)) return say('eNo');
+    if (/timed out|abort|slow|Failed to fetch|NetworkError/i.test(s + e)) return say('eNode');
     if (/insufficient funds/i.test(s)) return say('eOkb');
     if (/"empty"/.test(s) || (e?.rpc && !reverted(e))) return say('eBusy');
     if (e?.code === -32002) return say('eWindow');
@@ -144,11 +148,15 @@ window.Chain = (() => {
     if (heard.has(w) || !w.on) return; heard.add(w);
     w.on('accountsChanged', l => { const a = said = String(l?.[0] || '').toLowerCase(); if (!me || a === me) return; drop(); onSwitch(); });
   }
+  // 用户在钱包里点了取消。是在哪一步取消的，由各自的地方说清楚：连接、切网络、交易不是一回事
+  const deep = e => (typeof e === 'string' ? e : [e, e?.data, e?.error, e?.cause, e?.data?.originalError, e?.data?.cause].map(x => x?.message || '').join(' ')).trim();
+  const NO = /user.{0,12}(reject|den|cancel|refus|declin)|(reject|den|cancel|refus|declin)\w* by (the )?user|^\W*((transaction|request|signature|popup|window|modal)\W+)?((was|is|has been)\W+)?(cancel|reject|cancell?ed|rejected|denied|closed)\W*$|\bclosed? (the )?(popup|modal|window)|取消|用户.{0,4}拒绝/i, codeOf = e => (/^-?\d+$/.test(e?.code) ? Number(e.code) : e?.code), refused = e => [4001, 5000].includes(codeOf(e)) || NO.test(deep(e));
   async function connect() {
     const w = window.ethereum || window.okxwallet;
     if (!w) throw Object.assign(new Error('no wallet'), { say: say('eNoWallet') });
     prov = w; listen(w); said = '';
-    const [a] = await w.request({ method: 'eth_requestAccounts' });
+    const [a] = await w.request({ method: 'eth_requestAccounts' }).catch(e => { if (refused(e)) return []; throw e; }) || [];
+    if (!a) throw Object.assign(new Error('connect refused'), { say: say('eConnectCancel') });
     await rightChain();
     // 切网络的时候可能换了账户，以现在的为准
     const [b] = await w.request({ method: 'eth_accounts' }).catch(() => []) || [];
@@ -156,12 +164,13 @@ window.Chain = (() => {
   }
   async function rightChain() {
     const w = wallet(), want = '0x' + C.chainId.toString(16);
-    const right = async () => BigInt(await w.request({ method: 'eth_chainId' })) === BigInt(want);
+    const right = async () => BigInt(await within(w.request({ method: 'eth_chainId' }), 8000)) === BigInt(want);
     if (await right()) return;
     try { await w.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: want }] }); }
     catch (e) {
-      if (e.code !== 4902) throw e;
-      await w.request({ method: 'wallet_addEthereumChain', params: [{ chainId: want, chainName: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: C.rpc }] });
+      const stop = x => { if (refused(x)) throw Object.assign(new Error('chain refused'), { say: say('eChainCancel') }); throw x; };
+      if (codeOf(e) !== 4902) stop(e);
+      await w.request({ method: 'wallet_addEthereumChain', params: [{ chainId: want, chainName: 'X Layer', nativeCurrency: { name: 'OKB', symbol: 'OKB', decimals: 18 }, rpcUrls: C.rpc }] }).catch(stop);
     }
     // 有的钱包答应了却没切过去，再问一遍
     if (!await right()) throw Object.assign(new Error('chain'), { say: say('eChain') });
@@ -173,16 +182,92 @@ window.Chain = (() => {
     if (sent) try { await rpc('eth_call', [{ ...tx, gas: sent.gas }, 'latest']); } catch (e) { if (reverted(e)) return e; }
     return Object.assign(new Error('failed'), { say: say('eFailed') });
   }
+  // ---- 一笔会动钱的签出去之前，先在这个浏览器里记一笔 ----
+  // 钱包和节点说的都可能不准：加速过会换编号，超时不等于没发出去。记着签之前各有多少，事后照链上的数认，见 contract.js 的 judge
+  // last：还没认出结果的那一笔，没认出来之前不让再签第二笔。swapped：换好了还没投的 FAB。按钱包分开记，别的标签页、刷新以后都认得
+  const key = (k, who) => `tapecrew-${k}:${C.chainId}:${String(C.adapter).toLowerCase()}:${who}`, spare = new Map();
+  const kept = (k, who = me) => { if (!who) return null; const x = key(k, who); if (spare.has(x)) return spare.get(x); try { return JSON.parse(localStorage.getItem(x)); } catch { return null; } };
+  const keep = (k, v, who = me) => { const x = key(k, who); try { const s = v && JSON.stringify(v); if (v) localStorage.setItem(x, s); else localStorage.removeItem(x); if (v && localStorage.getItem(x) !== s) throw 0; spare.delete(x); } catch { if (v) spare.set(x, v); else spare.delete(x); /* 存不了，这次打开期间照样有效 */ } };
+  const hold = k => Object.assign(new Error('hold'), { hold: k, close: true, plain: true, noLeft: true });
+  // 说不清的：可能已经发出去了。交给 contract.js 去链上认
+  const unsure = more => Object.assign(new Error('unsure'), { unsure: true, pending: true, say: say('ePending') }, more);
+  // 钱包回了错。looks：先去链上看几眼，都没动静才照钱包说的算；给 0 的不信，当成可能已经发出去了
+  // 标准的取消和「不认这个请求」看两眼，隔一个块；像是取消、手续费不够、钱包自己试跑没过的，多看几眼。别的说法一律不猜
+  const UNFIT = [5700, 5710, 5740, 5750, 5760, 4100, 4200, -32601, -32602], sureNo = e => codeOf(e) === 4001 || UNFIT.includes(codeOf(e));
+  const looksOf = e => sureNo(e) ? 2 : refused(e) || [3, -32002].includes(codeOf(e)) || /insufficient funds|underpriced|intrinsic gas|execution reverted/i.test(deep(e)) ? 3 : 0;
+  // 见过的最高的块。慢的节点给的旧数不拿来下结论
+  let top = 0, high = 0, onSent = () => {}, quit = null, shut = false; const saw = b => { const n = Number(BigInt(b || 0)); if (n > top) top = n; return n; };
+  // 认结果用的那个块。back：退后几个，刚出的块不是每个节点都有；但不早于这个页面见过的收据
+  async function snap(back = 0) { const n = Number(BigInt(await rpc('eth_blockNumber', []))); if (n < top) throw new Error('empty'); high = Math.max(high, n); const b = await rpc('eth_getBlockByNumber', ['0x' + Math.max(top, n - back).toString(16), false]); if (!b) throw new Error('empty'); return { tag: b.number, t: Number(BigInt(b.timestamp)) }; }
+  // 等钱包回话。用户把确认框关了、钱包又一直不回话的，20 秒以后不再等
+  // most：没有确认框可关的那几种（取回、关自动续投），最多等这么久
+  const answer = (p, most) => { let a, b; return Promise.race([p, new Promise((_, no) => { const end = () => no(unsure({ mute: true, say: say('eMute') })); quit = () => { b = setTimeout(end, 20000); }; if (most) a = setTimeout(end, most); })]).finally(() => { clearTimeout(a); clearTimeout(b); quit = null; }); };
+  // 钱包窗口弹出来之前用户就把确认框关了：不弹
+  const open = () => { if (shut) throw Object.assign(new Error('stopped'), { say: say('eStop'), close: true, plain: true }); };
+  // 在指定的那个块上读一个数。那里还没有合约，读到的是空的，给 null
+  const allAt = async (tag, to, sig, ...args) => { const r = await rpc('eth_call', [{ to, data: encode(sig, args) }, tag]); return !r || r === '0x' ? null : words(r); };
+  const oneAt = async (...a) => (await allAt(...a))?.[0] ?? null;
+
+  // ---- 一次确认做完几步（EIP-5792）。钱包支持才用，不支持就照旧一笔一笔签 ----
+  const isHash = h => /^0x[0-9a-f]{64}$/i.test(typeof h === 'string' ? h : ''), hexChain = () => '0x' + C.chainId.toString(16), within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+  const noBatch = new Set(); // 说过支持、真发的时候又说不行的钱包，这次打开期间不再试
+  // 只问一声，不弹窗，不签名：在这条链上，能不能几步一起做，而且要么全成、要么全不成。ready：要先升级账户才行
+  async function canBatch() {
+    if (!me || noBatch.has(me)) return '';
+    try {
+      const r = await within(wallet().request({ method: 'wallet_getCapabilities', params: [me, [hexChain()]] }), 5000);
+      const k = Object.keys(r || {}).find(x => { try { return BigInt(x) === BigInt(C.chainId); } catch { return false; } }), s = r?.[k]?.atomic?.status;
+      return ['supported', 'ready'].includes(s) ? s : '';
+    } catch { return ''; }
+  }
+  // 钱包怎么说这一批：ok 做成了，bad 没成（part：可能只做了一部分），wait 还不知道。回执可能是一个，也可能是一串
+  async function batchState(id) {
+    const s = await within(wallet().request({ method: 'wallet_getCallsStatus', params: [id] }), 3000), n = Number(s?.status), rs = [].concat(s?.receipts || []).filter(Boolean);
+    const failed = r => ['0x0', '0', 0, false].includes(r.status), at = rs.reduce((m, r) => { try { return Math.max(m, Number(BigInt(r.blockNumber || 0))); } catch { return m; } }, 0);
+    if (n >= 400 || rs.some(failed)) return { s: 'bad', at, part: (n >= 600 && n < 700) || s?.atomic === false };
+    return { s: (n >= 200 && n < 300) || /^confirmed$/i.test(String(s?.status)) ? 'ok' : 'wait', at };
+  }
+  // calls：[[地址, 数据], …]。note：这一批的记录。peek：钱包一直不给结果时，隔一会儿自己去链上看一眼成了没有
+  async function sendBatch(calls, note, peek) {
+    if (!C.live) throw Object.assign(new Error('not live'), { say: say('eNotLive') });
+    const who = me, same = () => { if (!who || me !== who) throw Object.assign(new Error('switched'), { say: say('eSwitch'), close: true }); };
+    same(); await rightChain(); if (kept('last', who)) throw hold(kept('last', who));
+    let n = await count(who, 'pending'); if (await waiting() || n > await count(who, 'latest')) throw Object.assign(new Error('stuck'), { say: say('eHoldTx') });
+    same(); open(); let id; if (kept('last', who)) throw hold(kept('last', who)); keep('last', note = { ...note, n }, who);
+    try {
+      const r = await answer(wallet().request({ method: 'wallet_sendCalls', params: [{ version: '2.0.0', from: who, chainId: hexChain(), atomicRequired: true, calls: calls.map(([to, data]) => ({ to, data, value: '0x0' })) }] }));
+      id = typeof r === 'string' ? r : r?.id;
+    } catch (e) {
+      if (e?.unsure) throw e; const looks = looksOf(e), sure = sureNo(e);
+      // 只认错误代码，不认文字：「not found」一类的话，做成了也可能这么回
+      if (UNFIT.includes(codeOf(e))) throw unsure({ looks, sure, as: Object.assign(new Error('no batch'), { noBatch: true, who, say: say('eNoBatch') }) });
+      // 有的钱包自己先试跑，跑不通就直接报错
+      if (reverted({ rpc: e }) || /revert/i.test(JSON.stringify(e?.data) || '')) throw unsure({ bad: true });
+      throw unsure(looks ? { looks, sure, as: e } : {});
+    }
+    if (!id) throw unsure();
+    keep('last', { ...note, id }, who); onSent();
+    for (let i = 0, t = Date.now(); i < TRIES && Date.now() - t < 150000; i++) {
+      const s = await batchState(id).catch(() => ({ s: 'wait' })); if (s.at && s.at < Math.max(top, high) + 1000) saw(s.at); // 离谱的块号不认
+      if (s.s === 'ok') { used = { me: who, n: await count(who, 'latest').catch(() => 1) - 1, at: Date.now() }; return; }
+      if (s.s === 'bad') throw unsure({ bad: true, part: s.part });
+      if (i % 5 === 4 && await peek().catch(() => false)) return;
+      await new Promise(f => setTimeout(f, 1500));
+    }
+    throw unsure();
+  }
+
   // 先在节点上试跑一遍，会失败的交易不让用户白签
   const TRIES = 90, count = (who, tag) => rpc('eth_getTransactionCount', [who, tag]).then(x => Number(BigInt(x)));
-  // 上一笔没等到结果的：记下它的序号。这个序号没用掉之前，不让再发，免得同一笔做两次
+  // 开户、授权这些做两次也不多花钱的，上一笔没等到结果：记下它的序号。这个序号没用掉之前，不让再发
   let stuck = null, used = { me: '', n: -1, at: 0 };
   const waiting = async () => { if (stuck && (stuck.me !== me || await count(me, 'latest') > stuck.n)) stuck = null; return !!stuck; };
-  // once：做两次会多花钱的（存钱投票、付手续费），前一笔没结果就不让发，刷新过页面也认得出。取回、关自动续投不受影响
-  async function sendData(to, data, value, once) {
+  // once：前一笔没结果就不让发。取回、关自动续投不受影响。note：会动钱的（兑换、存钱投票）带着一份记录。成功给收据
+  async function sendData(to, data, value, once, note) {
     if (!C.live) throw Object.assign(new Error('not live'), { say: say('eNotLive') });
     const who = me, same = () => { if (!who || me !== who) throw Object.assign(new Error('switched'), { say: say('eSwitch'), close: true }); };
     same(); await rightChain();
+    if (once && kept('last', who)) throw hold(kept('last', who));
     if (once && await waiting()) throw Object.assign(new Error('stuck'), { say: say('eHoldTx') });
     // 有的节点慢几秒：序号至少比这个页面上一笔成功的大 1
     const nth = async () => Math.max(await count(who, 'latest'), used.me === who ? used.n + 1 : 0);
@@ -191,33 +276,46 @@ window.Chain = (() => {
     const tx = { from: who, to, data, ...(value ? { value: '0x' + BigInt(value).toString(16) } : {}) };
     // 刚做完上一笔的，节点可能慢一个块，看不到刚给的授权：多试几次再说不行
     for (let i = 0; ; i++) { try { await rpc('eth_call', [tx, 'latest']); break; } catch (e) { if (!reverted(e) || i > 4 || used.me !== who || Date.now() - used.at > 60000) throw e; await new Promise(f => setTimeout(f, 1500)); } }
-    same();
-    const hash = await wallet().request({ method: 'eth_sendTransaction', params: [{ ...tx, chainId: '0x' + C.chainId.toString(16) }] });
-    for (let i = 0, gone = 0, seen = false; i < TRIES; i++) {
-      const r = await rpc('eth_getTransactionReceipt', [hash]).catch(() => null);
-      if (r) { used = { me: who, n, at: Date.now() }; if (BigInt(r.status) !== 1n) throw await whyFailed(tx, hash, r); return hash; }
-      if (!seen) { const x = await rpc('eth_getTransactionByHash', [hash]).catch(() => null); if (x) { seen = true; n = Number(BigInt(x.nonce)); } }
+    same(); open(); let hash; const mark = v => note && keep('last', v, who), ours = () => { const k = note && kept('last', who); return !!k && k.t === note.t && k.kind === note.kind; };
+    if (once && kept('last', who)) throw hold(kept('last', who)); mark({ ...note, n });
+    try { hash = await answer(wallet().request({ method: 'eth_sendTransaction', params: [{ ...tx, chainId: '0x' + C.chainId.toString(16) }] }), once ? 0 : 120000); }
+    catch (e) { if (e?.unsure || !note) throw e; const looks = looksOf(e); throw unsure(looks ? { looks, sure: sureNo(e), as: e } : {}); }
+    // 回的不是交易编号，查不了：不存，照链上的数认
+    if (!isHash(hash)) throw unsure();
+    mark({ ...note, n, hash }); onSent();
+    for (let i = 0, gone = 0, seen = false, from = Date.now(); i < TRIES && Date.now() - from < 150000; i++) {
+      const r = await within(rpc('eth_getTransactionReceipt', [hash]), 8000).catch(() => null);
+      if (r) { saw(r.blockNumber); used = { me: who, n, at: Date.now() }; if (BigInt(r.status) !== 1n) { if (ours()) mark(null); throw await whyFailed(tx, hash, r); } return r; }
+      if (!seen) { const x = await within(rpc('eth_getTransactionByHash', [hash]), 8000).catch(() => null); if (x) { seen = true; n = Number(BigInt(x.nonce)); if (ours()) mark({ ...note, n, hash, seen }); } }
       // 序号已经用掉，却一直查不到这一笔：多半在钱包里加速过，换了编号
-      if (await count(who, 'latest').catch(() => 0) > n && ++gone > 7) break;
+      if (await within(count(who, 'latest'), 8000).catch(() => 0) > n && ++gone > 7) break;
       await new Promise(f => setTimeout(f, 1500));
     }
-    stuck = { me: who, n };
-    throw Object.assign(new Error('pending'), { pending: true, say: say('ePending') });
+    if (!note) stuck = { me: who, n };
+    throw unsure();
   }
   // 要授权的地址不能只信一个公共节点：再用钱包自己的节点读一遍，对不上就停。刚开完户，有的节点会慢几秒，多等几次
-  async function sure(to, sig, ...args) {
+  const sure = (to, sig, ...args) => sureAs(null, to, sig, ...args);
+  // from：以谁的身份读。还没开户的，用自己的身份把开户试跑一遍，读出将要开出来的账户地址
+  async function sureAs(from, to, sig, ...args) {
+    const tx = { ...(from ? { from } : {}), to, data: encode(sig, args) };
     for (let i = 0; i < 8; i++) {
       if (i) await new Promise(f => setTimeout(f, 1500));
-      const mine = await one(to, sig, ...args), r = await wallet().request({ method: 'eth_call', params: [{ to, data: encode(sig, args) }, 'latest'] });
+      const mine = words(await rpc('eth_call', [tx, 'latest']))[0], r = await within(wallet().request({ method: 'eth_call', params: [tx, 'latest'] }), 8000);
       if (mine && r && r !== '0x' && words(r)[0] === mine) return mine;
     }
     throw Object.assign(new Error('mismatch'), { mismatch: true });
   }
+  // 同一个问题，再问一遍钱包自己的节点
+  const ownCall = async (to, data) => { const r = await within(wallet().request({ method: 'eth_call', params: [{ to, data }, 'latest'] }), 8000); if (!r || r === '0x') throw new Error('empty'); return words(r); };
+  // 要写进交易里的截止时间：公共节点和钱包的节点各问一次，取早的那个，不让一个报错时间的节点把期限拉长
+  const ownNow = () => within(wallet().request({ method: 'eth_getBlockByNumber', params: ['latest', false] }), 8000).then(x => Number(BigInt(x.timestamp)));
+  const nowSure = async () => { const a = await now(), b = await ownNow().catch(() => a); return Math.min(a, b); };
   const send = (to, sig, ...args) => sendData(to, encode(sig, args));
   const sendOnce = (to, sig, ...args) => sendData(to, encode(sig, args), 0n, true);
 
   const E8 = 100000000n;
   const toFab = v => Number(v) / 1e8;
   const fromFab = n => BigInt(Math.round(Number(n) * 100)) * E8 / 100n;
-  return { SEL, LENS, drop, onSwitch: f => { onSwitch = f; }, waiting, sendOnce, reverted, rpc, words, read, one, sure, lens, addr, now, connect, send, sendData, encode, explain, toFab, fromFab, get me() { return me; }, hasWallet: () => !!wallet() };
+  return { SEL, LENS, drop, onSwitch: f => { onSwitch = f; }, onSent: f => { onSent = f; }, begin: () => { shut = false; }, quit: () => { shut = true; quit?.(); }, isHash, ownNow, waiting, kept, keep, count, snap, oneAt, allAt, saw, noBatch: who => noBatch.add(who), rightChain, canBatch, sendBatch, sendOnce, reverted, rpc, words, read, one, sure, sureAs, ownCall, lens, addr, now, nowSure, connect, send, sendData, encode, explain, toFab, fromFab, get me() { return me; }, hasWallet: () => !!wallet() };
 })();

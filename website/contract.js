@@ -41,7 +41,7 @@ window.Contract = (() => {
   const capFor = gates => Math.max(gates * C.perGate, C.baseCap);
 
   // Fab X 的第几周：周一 00:00 UTC 换周，和它合约里的 weekOf 一样
-  const weekAt = t => Math.floor((t + 259200) / WEEK);
+  const weekAt = t => Math.floor((t + 259200) / WEEK), weekEnd = t => (weekAt(t) + 1) * WEEK - 259200;
   // Fab X 这一周的投票池，和官网同一个算法。没上线也能读
   async function pool(app) {
     const t = await H.now(), week = weekAt(t); let old = false;
@@ -112,11 +112,15 @@ window.Contract = (() => {
     const sp = C.splitter;
     // 先读和本金有关的：小账户、存了多少、能取多少。只有这几个读不出来才算失败，别的读不出来，取回照样能用
     const a = await one(C.adapter, 'accountOf(address)', me), acct = a ? addr(a) : null;
-    const [stake, free, auto, bye] = acct ? await Promise.all([one(C.fabx, 'stake(address)', acct), one(C.fabx, 'withdrawable(address)', acct), one(acct, 'autoVote()').catch(() => 1n), one(acct, 'leaving()').catch(() => 0n)]) : [0n, 0n, 1n, 0n];
+    let blind = false;
+    const [stake, free, auto, bye] = acct ? await Promise.all([one(C.fabx, 'stake(address)', acct), one(C.fabx, 'withdrawable(address)', acct), one(acct, 'autoVote()').catch(() => { blind = true; return 1n; }), one(acct, 'leaving()').catch(() => 0n)]) : [0n, 0n, 1n, 0n];
     // bad：有数没读出来，不能让他照着错的数投票
-    let bad = false; const soft = (p, v) => p.catch(() => { bad = true; return v; });
+    // 自动续投的开关没读出来也算：不能拿猜的值去比、去投
+    let bad = blind; const soft = (p, v) => p.catch(() => { bad = true; return v; });
     const [B, wallet, list] = await Promise.all([soft(base(), null), soft(one(C.fab, 'balanceOf(address)', me), 0n), soft(owned(me), null)]);
-    const t = B ? B.t : Date.now() / 1000, week = weekAt(t), nfts = list || [], mine = BigInt(me), core = { me, live: true, acct, wallet: toFab(wallet), stake: toFab(stake), free: toFab(free), freeRaw: free, auto: !!auto, leaving: !!bye, noNft: !list };
+    // 钱包里的 BEM 只给「用 BEM 参与」用，读不到不影响投 FAB
+    const bemRaw = await one(C.bem, 'balanceOf(address)', me).catch(() => null);
+    const t = B ? B.t : Date.now() / 1000, week = weekAt(t), nfts = list || [], mine = BigInt(me), core = { me, live: true, acct, wallet: toFab(wallet), bemRaw, stake: toFab(stake), free: toFab(free), freeRaw: free, auto: !!auto, leaving: !!bye, noNft: !list };
     const used = acct ? await soft(one(acct, 'usedIn(uint256)', week), 0n) : 0n;
     if (!B) return { t, week, start: week * WEEK - 259200, genesis: 0, E: 0, started: true, bound: true, active: true, ...core, used: toFab(used), nfts: nfts.map(n => ({ ...n, noted: true })), capNow: 0, weeks: [], bad: true };
     const { E, started } = B, from = Math.max(0, E - 52);
@@ -147,27 +151,171 @@ window.Contract = (() => {
     throw Object.assign(new Error('late'), { say: window.T('eNotYet'), close: true, plain: true });
   }
 
-  // 投完读回本周的票数。合约遇到没有可投的会不报错地什么都不做，所以不能只看交易成功
+  // ---- 会动钱的一笔（兑换、存钱投票、一次确认），做没做成照链上的数认 ----
+  const halt = (k, ...x) => Object.assign(new Error(k), { say: window.T(k, ...x), close: true, plain: true });
+  const EDGE = 120, WAITS = 8; // 离换周不到 2 分钟不让签；认结果时隔 1.5 秒看一次，看 8 次
+  // 离换周太近的不签：票会算进新的一周，锁的时间就和页面写的不一样
+  const edge = t => { if (weekAt(t + EDGE) !== weekAt(t)) throw halt('eEdge'); };
+  // 认一笔做没做成，看的是只有这一笔会动的数，不看余额：余额会被别的转账、分红搅乱
+  // 兑换：给 Uniswap 的第二道授权被用掉这么多（Permit2 记着剩多少、哪天到期）。投票：给投票账户的 FAB 授权被用掉这么多
+  // 同一个块上读：几个数才对得上，不会一个新一个旧
+  const MAX = 1n << 159n, ALL = (1n << 160n) - 1n, PERMIT = 'allowance(address,address,address)', DUE = 'allowance(address,address)';
+  async function facts(k, b) {
+    const at = async (...a) => { const v = await H.oneAt(b.tag, ...a); if (v == null) throw new Error('empty'); return v; }, vote = k.kind === 'vote', acct = !!k.acct, used = w => (acct ? H.oneAt(b.tag, k.acct, 'usedIn(uint256)', w) : 0n);
+    const [bem, fab, due, permit, stake, now, next, n] = await Promise.all([vote ? 0n : at(C.bem, 'balanceOf(address)', k.me), at(C.fab, 'balanceOf(address)', k.me), vote ? at(C.fab, DUE, k.me, k.acct) : 0n, vote ? [0n, 0n] : H.allAt(b.tag, C.bemPermit2, PERMIT, k.me, C.bem, C.bemRouter), acct ? at(C.fabx, 'stake(address)', k.acct) : 0n, used(k.w), used(k.w + 1), H.count(k.me, b.tag)]);
+    if (!permit) throw new Error('empty'); return { bem, fab, due, left: permit[0], exp: permit[1], stake, now, next, n };
+  }
+  // 签之前记下各有多少。kind：swap 兑换，vote 存钱投票，batch 一次确认全做。life：过多少秒就一定不会再成了
+  // exp：打包里自己写的授权到期时间，只有这一批会写这个数。back：投好以后，「换好没投」那份该剩什么
+  async function note(kind, life, { acct = '', bem = 0n, min, exp = 0, back = null }) {
+    const me = H.me; if (!me) throw halt('eSwitch');
+    for (let i = 0; ; i++) try {
+      const b = await H.snap(i % 3), t = await H.now(), k = { kind, me, acct, w: weekAt(t), t, until: t + life }, f = await facts(k, b);
+      if (exp && f.exp === BigInt(exp)) exp++; // 这个数只许这一批用
+      return { ...k, exp, back, bem: String(bem), min: String(min), bem0: String(f.bem), fab0: String(f.fab), due0: String(f.due), left0: String(f.left), exp0: String(f.exp), stake0: String(f.stake), used0: String(f.now || 0n) };
+    } catch (e) { if (i > 7) throw e; await new Promise(f => setTimeout(f, 1000)); }
+  }
+  // 这个浏览器里存的东西别的网页也可能写过，不成样子的不认
+  const sane = k => ['swap', 'vote', 'batch'].includes(k?.kind) && ['bem', 'min', 'bem0', 'fab0', 'due0', 'left0', 'exp0', 'stake0', 'used0'].every(x => typeof k[x] === 'string' && /^\d{1,78}$/.test(k[x])) && [k.w, k.t, k.until, k.exp].every(Number.isSafeInteger) && k.until - k.t <= 3600 && /^(0x[0-9a-f]{40})?$/i.test(k.acct) && /^0x[0-9a-f]{40}$/i.test(k.me);
+  // 做成了没有。voted 换好也投好了（只投 FAB 的就是投好了），late：票算进了新的一周；stored 存进账户了，本周票数没增加；swapped 换成了、还没投
+  // dead 没成；old 认不准：隔了一天以上，或者授权在别处动过、看不清是不是这一笔；wait 还不知道。low：到手多少只知道最少
+  async function judge(k, back) {
+    // 手里有编号的先看收据：失败的就是没成；兑换成功的，到手多少写在里面
+    // 编号查不了的（钱包给的不像编号、节点回错），当没有收据，接着看链上的数
+    const h = H.isHash(k.hash) ? k.hash : '', r = h ? await H.rpc('eth_getTransactionReceipt', [h]).catch(() => null) : null; if (r) H.saw(r.blockNumber);
+    const b = await H.snap(back), B = BigInt, min = B(k.min);
+    if (r && B(r.status) !== 1n) return { state: 'dead' };
+    if (r && k.kind === 'swap') { const got = window.BemSwap.received(r, k.me); if (got) return { state: 'swapped', got }; }
+    const f = await facts(k, b), cast = () => { if (f.now == null) throw new Error('empty'); return f.now - B(k.used0) >= min ? { state: 'voted' } : (f.next || 0n) >= min ? { state: 'voted', late: true } : { state: 'stored' }; };
+    // 授权用掉了，还要有一样东西跟着动，才算做成：BEM 少了、FAB 多了、投票账户多了、票数多了。光是授权变了，也可能是用户自己撤的
+    const down = B(k.bem0) - f.bem >= B(k.bem), gain = f.fab - B(k.fab0) >= min, up = f.stake - B(k.stake0) >= min;
+    let odd = false; // 授权在别处动过，说不准是不是这一笔
+    if (k.kind === 'vote') {
+      const spent = B(k.due0) - f.due >= min, some = up || (f.now != null && cast().state === 'voted');
+      if (r || (spent && some) || (up && (B(k.due0) >= MAX || B(k.fab0) - f.fab >= min))) return cast();
+    } else {
+      const batch = k.kind === 'batch'; if (batch) f.now ??= 0n; const v = batch ? cast() : null, some = down || gain || (batch && (up || v.state === 'voted'));
+      // same：Permit2 那份授权还是签之前那样。用掉了：一次确认的，到期时间是自己写的、额度归零；分步的，少了这么多
+      const same = f.exp === B(k.exp0), all = !batch && same && B(k.left0) === ALL, mine = batch ? f.exp === B(k.exp) && f.left === 0n : same && !all && B(k.left0) - f.left >= B(k.bem);
+      // 没动过：额度没少够；一次确认的，自己写的那份还原样在，或者根本没写进去。额度给到顶的不会减，只能看 BEM 和 FAB
+      const still = batch ? (same && f.left === B(k.left0)) || (f.exp === B(k.exp) && f.left === B(k.bem)) : all ? !down && !gain : same && !mine;
+      const did = mine ? some : !still && down && (gain || (batch && up && v.state === 'voted'));
+      if (did && batch && (v.state === 'voted' || up)) return v;
+      // 没有收据，不知道到底换到多少：只认写死的最少到手，多出来的留在钱包里
+      if (did) return { state: 'swapped', got: min, low: true };
+      odd = !still;
+    }
+    if (b.t > k.until + DAY) return { state: 'old' };
+    const none = { state: odd || k.ok ? 'old' : 'dead' };
+    // 序号用掉了、这一笔没动静：被取消，或者换成了别的一笔。节点认过这一笔、序号是准的，才这样算
+    if (k.seen && f.n > k.n && !odd) return none;
+    // 记录的时间比链上晚一个钟头以上：手机的时间也这么说的，是节点太旧，接着等；不然是乱写的
+    if (b.t < k.t - 3600) return { state: Date.now() / 1000 > k.t - 3600 ? 'wait' : 'dead' };
+    // 过没过截止时间，问三处：公共节点、钱包的节点、手机。两处说过了才算，一处停住、走快了都不要紧
+    if (b.t <= k.until) return { state: 'wait' };
+    if (await H.ownNow().catch(() => b.t) <= k.until && Date.now() / 1000 <= k.until) return { state: 'wait' };
+    // 兑换写死了截止时间，过了就不会成。投票没有截止时间：节点还看得到它在排队，就接着等
+    if (k.kind === 'vote' && (await H.count(k.me, 'pending') > f.n || h && await H.rpc('eth_getTransactionByHash', [h]).catch(() => null))) return { state: 'wait' };
+    return none;
+  }
+  // 认出来了：几条记录一起改，中间不留空当。done：最近认出来的那一笔是什么结果，别的标签页照着说。told：在页面上说过了
+  function settle(k, r) {
+    H.keep('done', { t: k.t, kind: k.kind, state: r.state, got: String(r.got || 0), late: !!r.late, low: !!r.low, w: k.w, bem: k.bem, min: k.min }, k.me);
+    const old = r.state === 'swapped' ? carry(k, r.got, r.low) : null;
+    if (['voted', 'stored'].includes(r.state) && k.kind === 'vote') H.keep('swapped', k.back, k.me);
+    H.keep('last', null, k.me); return { ...r, old };
+  }
+  const same = (a, k) => !!a && a.t === k.t && a.kind === k.kind;
+  const doneOf = k => { const d = H.kept('done', k.me); return same(d, k) && ['voted', 'stored', 'swapped', 'dead', 'old'].includes(d.state) && /^\d{1,40}$/.test(d.got) ? { state: d.state, got: BigInt(d.got), late: d.late === true, low: d.low === true } : null; };
+  // 投好了、还没来得及告诉他就刷新了的：回来补一句，免得他以为没成又做一次。说过的记一下
+  function untold(me) {
+    const d = H.kept('done', me); if (!d || d.told || !['voted', 'stored'].includes(d.state) || !(Date.now() / 1000 - d.t < DAY)) return null;
+    const r = doneOf({ ...d, me }), ok = r && Number.isSafeInteger(d.w) && [d.bem, d.min].every(x => typeof x === 'string' && /^\d{1,40}$/.test(x)); return ok ? { ...r, k: { kind: d.kind, t: d.t, w: d.w, bem: d.bem, min: d.min, me } } : null;
+  }
+  const told = me => { const d = H.kept('done', me); if (d && !d.told) H.keep('done', { ...d, told: true }, me); };
+  // 这一笔的记录被别的标签页划掉了：照那边认出来的结果说。换好的那份还没投，这边才接着投；已经投了、收起来了，就停下
+  function elsewhere(k) {
+    const d = doneOf(k), o = carried(k.me);
+    if (d?.state === 'voted') return d; if (d?.state === 'swapped' && o?.of === k.t) return { ...d, old: o.prev || null };
+    throw Object.assign(halt(d?.state === 'stored' ? 'eNotCounted' : 'eElse'), { noLeft: true });
+  }
+  // 发一笔会动钱的，再照链上的数认。run 说成了、说没成、说不清，都要看过才算。认出来了才把那条记录划掉
+  async function money(k, run) {
+    let no = null, rec = null; try { rec = await run(); } catch (e) { if (!e?.unsure) throw e; no = e; }
+    // 兑换的收据已经拿到手了：到手多少就在里面，不用再问一遍
+    const paid = k.kind === 'swap' && rec?.logs ? window.BemSwap.received(rec, k.me) : 0n;
+    if (paid) return same(H.kept('last', k.me), k) ? settle(k, { state: 'swapped', got: paid }) : elsewhere(k);
+    let r = null; const bad = no?.bad && !no.part, looks = no?.looks || (bad ? 3 : WAITS), from = Date.now();
+    // 只看几眼的，最后一眼看最新的块
+    for (let i = 0; i < looks && (i < 2 || Date.now() - from < 30000); i++) {
+      if (i) await new Promise(f => setTimeout(f, 1500));
+      const mine = H.kept('last', k.me); if (!same(mine, k)) return elsewhere(k); k = mine;
+      r = await judge(k, !no?.looks ? i % 3 : looks > 2 ? i % 2 : 0).catch(() => null) || r; if (['voted', 'swapped', no && 'dead'].includes(r?.state)) break;
+    }
+    const s = r?.state; if (!same(H.kept('last', k.me), k)) return elsewhere(k);
+    if (s === 'voted' || s === 'swapped') return settle(k, r);
+    if (s === 'stored') { settle(k, r); throw Object.assign(halt('eNotCounted'), { noLeft: true }); }
+    const over = () => H.keep('last', null, k.me),
+      // 还有没有在排队的：排队的序号比签之前多，也比已经上链的多。两台节点会差一个块，看三次都这样才算
+      queued = async () => { for (let i = 0; i < 3; i++) { if (i) await new Promise(f => setTimeout(f, 1500)); try { const [a, b] = await Promise.all(['pending', 'latest'].map(x => H.count(k.me, x))); if (a <= b || a <= k.n) return false; } catch { /* 没答上来，当还在排队 */ } } return true; };
+    // 钱包说没发的：看过几眼确实没动静，照钱包说的算
+    if (no?.as && (no.sure || (r && !await queued()))) { over(); if (no.as.noBatch) H.noBatch(k.me); throw no.as; }
+    // 看得清楚的没成：整批退回，或者被取消、过期。钱包说只做了一部分的，留着记录，等过了截止时间再说
+    if (no && s === 'dead' || (bad && s === 'wait' && !await queued())) { over(); if (k.kind === 'batch' && !no?.bad) H.noBatch(k.me); throw halt(k.kind === 'vote' ? 'eVoteDead' : k.kind === 'batch' ? 'eBatchFailed' : 'eSwapDead'); }
+    // 交易成功了，只是数还没读到。别的就是还不知道成没成
+    if (!no) H.keep('last', k = { ...k, ok: 1 }, k.me); else if (k.kind === 'batch') H.noBatch(k.me);
+    throw Object.assign(new Error('hold'), { hold: k, close: true, plain: true, noLeft: true });
+  }
+  // 换好了还没投的，记在这个浏览器里，刷新、换账户以后都认得。以前还有没投的，加在一起
+  // of：是哪一笔换来的，两个标签页都认出来的只记一次。prev：以前没投的那份，给回去
+  const carry = (k, got, low) => { const o = carried(k.me); if (o?.of === k.t) return o.prev || null; const prev = o && { of: o.of, bem: o.bem, got: o.got, low: o.low }; H.keep('swapped', { of: k.t, bem: String(BigInt(k.bem) + BigInt(o?.bem || 0)), got: String(got + BigInt(o?.got || 0)), low: !!(low || o?.low), prev }, k.me); return prev; };
+  const carried = me => { const o = H.kept('swapped', me); return o && /^\d{1,40}$/.test(o.bem) && /^[1-9]\d{0,39}$/.test(o.got) ? o : null; };
+  // 接着投之前看一眼：换好的那一份还在不在。别的标签页已经投掉、收起来了的，这边停下，不拿钱包里别的 FAB 顶上
+  const holds = of => { if (of && carried(H.me)?.of !== of) throw Object.assign(halt('eElse'), { noLeft: true }); };
+  // 换好的还在不在钱包里：在的给回那份，不够了给 null。节点没答上来当还在。换完 10 分钟以后还不够，才是真的用掉、转走了，划掉
+  async function inHand() {
+    const me = H.me, o = carried(me); if (!o) return null;
+    try { const b = await H.snap(), w = await H.oneAt(b.tag, C.fab, 'balanceOf(address)', me); if (w == null || w >= BigInt(o.got)) return o; if (b.t > Number(o.of || 0) + 600) { H.keep('swapped', null, me); return null; } } catch { /* 没答上来 */ }
+    return o;
+  }
+  // 上一次有没有没认出结果的。认出来了就划掉，换好了没投的记下来，好接着投。没有就给 null
+  async function last() {
+    const me = H.me, k = H.kept('last', me); if (!k) return null;
+    if (!sane(k) || k.me !== me) { H.keep('last', null, me); return null; }
+    let r = null; for (let i = 0; i < 3 && !r; i++) r = await judge(k, i).catch(() => null); r ||= { state: 'wait' };
+    if (r.state !== 'wait' && same(H.kept('last', me), k)) { if (r.state === 'dead' && k.kind === 'batch') H.noBatch(me); settle(k, r); }
+    return { ...r, k };
+  }
+
+  // 续投读回本周的票数。合约遇到没有可投的会不报错地什么都不做，所以不能只看交易成功
   // w、used0：投之前是第几周、已经投了多少；least：至少该多出多少。正好跨周的，看新的一周
   const usedOf = (acct, w) => one(acct, 'usedIn(uint256)', w);
   async function landed(acct, w, used0, least) {
-    for (let i = 0; i < 5; i++) {
+    let seen = false;
+    for (let i = 0; i < WAITS; i++) {
       if (i) await new Promise(f => setTimeout(f, 1500));
-      const [a, b] = await Promise.all([usedOf(acct, w), usedOf(acct, w + 1)]); if (a - used0 >= least || b >= least) return;
+      try { const { tag } = await H.snap(), [a, b] = await Promise.all([w, w + 1].map(x => H.oneAt(tag, acct, 'usedIn(uint256)', x))); if (a == null || b == null) continue; seen = true; if (a - used0 >= least || b >= least) return; } catch { /* 节点没答上来，再看一次 */ }
     }
-    throw Object.assign(new Error('not counted'), { say: window.T('eNotCounted'), close: true, plain: true, noLeft: true });
+    throw Object.assign(halt(seen ? 'eNotCounted' : 'eUnread'), { noLeft: true });
   }
+
+  // 签出去的自动续投要和确认框里写的一样。别的地方刚改过的，停下来重看
+  const sameAuto = async (acct, auto) => { if (!!await one(acct, 'autoVote()') !== !!auto) throw halt('eAutoMoved'); };
 
   // 每个动作返回一串步骤，页面逐笔让用户签名
   const todo = {
     // tell：在进度那行多写一句
     // ids：钱包里的 NFT，开户时一起记好，一次最多 100 枚，多出来的由自动程序补
-    vote(acct, n, auto, ids) {
-      const v = H.fromFab(n), s = [];
+    // fix：开过账户、还没投过，链上记着的自动续投和这次选的不一样。先改成这次选的，再授权、投票
+    // n 也可以是一个函数：BEM 换 FAB 的，换完才知道有多少，到那一步再问它要（最小单位的整数）
+    // back：投好以后「换好没投」那份该剩什么，BEM 换来的才有
+    vote(acct, n, auto, ids, fix, back) {
+      const s = [], opened = !acct, later = typeof n === 'function', val = () => (later ? n() : H.fromFab(n)), seen = () => (later ? Number(n() / 1000000n) / 100 : n);
+      if (acct && fix) s.push(async () => { if (!!await one(acct, 'autoVote()') !== auto) await send(acct, 'setAutoVote(bool)', auto ? 1 : 0); });
       if (!acct) s.push(async () => { await H.sendOnce(C.adapter, 'open(bool,uint256[])', auto ? 1 : 0, ids.slice(0, 100)); });
-      s.push(async tell => { acct = addr(await H.sure(C.adapter, 'accountOf(address)', H.me)); tell(window.T('tell', n, acct)); await H.sendOnce(C.fab, 'approve(address,uint256)', acct, v); });
+      s.push(Object.assign(async tell => { acct = addr(await H.sure(C.adapter, 'accountOf(address)', H.me)); if (!opened && !fix) await sameAuto(acct, auto); tell(window.T('tell', seen(), acct)); await H.sendOnce(C.fab, 'approve(address,uint256)', acct, val()); }, { left: opened ? window.T('leftOpen') : '' }));
       // left：停在这一步的话，前面的授权还在，说一声
-      s.push(Object.assign(async () => { const w = weekAt(await H.now()), had = await usedOf(acct, w); await H.sendOnce(acct, 'depositAndVote(uint256)', v); await landed(acct, w, had, v); }, { left: window.T('left') }));
+      s.push(Object.assign(async () => { const v = val(), k = await note('vote', 180, { acct, min: v, back: back?.() || null }); edge(k.t); return money(k, () => H.sendData(acct, H.encode('depositAndVote(uint256)', [v]), 0n, true, k)); }, { left: window.T('left') }));
       return s;
     },
     // 签之前先看有没有能投的：自动程序可能刚替他投过
@@ -183,5 +331,5 @@ window.Contract = (() => {
     payNow: (me, w) => [...(w.wait ? [async () => { await send(C.splitter, 'settle()'); await arrived(w.e); }] : []), () => send(C.splitter, 'payMany(uint256,address[])', w.e, [me])],
     withdraw: (acct, raw) => [() => send(acct, 'withdraw(uint256)', raw)]
   };
-  return { pool, base, rules, payees, capFor, owned, board, user, wiring, chunk, range, pooled, todo };
+  return { pool, base, rules, payees, capFor, owned, board, user, wiring, chunk, range, pooled, todo, note, money, last, carry, carried, holds, inHand, judge, doneOf, untold, told, edge, halt, sameAuto, weekAt, weekEnd };
 })();

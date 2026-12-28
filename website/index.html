@@ -12,7 +12,7 @@
 <meta name="fab:icon" content="deweb-icon.png">
 <meta name="theme-color" content="#feb915">
 <link rel="icon" href="deweb-icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?preview=20261227-live20bem">
 </head>
 <body>
 <p class="leave" id="leave" role="status" hidden></p>
@@ -24,33 +24,38 @@
       <div class="head"><h1 data-h="h1"></h1><p class="lead" data-t="lead"></p></div>
       <ul class="reel" id="reel" tabindex="0" data-a="reel"></ul>
       <form class="card" id="f" autocomplete="off">
+        <button type="button" class="back-me" id="backMe" hidden data-t="backMine"></button>
         <div class="bem-entry-switch" role="tablist" aria-label="FAB / BEM participation">
-          <button type="button" class="bem-entry-tab active" data-bem-mode="fab" aria-selected="true" data-bem-zh="投 FAB" data-bem-en="Vote with FAB">投 FAB</button>
-          <button type="button" class="bem-entry-tab" data-bem-mode="bem" aria-selected="false" data-bem-zh="用 BEM 参与" data-bem-en="Participate with BEM">用 BEM 参与</button>
+          <button type="button" class="bem-entry-tab active" data-bem-mode="fab" aria-selected="true" data-t="bemTabFab"></button>
+          <button type="button" class="bem-entry-tab" data-bem-mode="bem" aria-selected="false" data-t="bemTab"></button>
         </div>
         <section class="bem-entry-panel" id="bemEntryPanel" hidden aria-label="BEM participation">
-          <p class="bem-entry-intro" data-bem-zh="读取实时 BEM/FAB 报价。报价只作换算预览，当前页面不会执行 BEM→FAB 兑换。" data-bem-en="Read the live BEM/FAB quote. This is a conversion preview; this page does not execute a BEM→FAB swap yet."></p>
-          <label class="line in bem-entry-line"><span><span data-bem-zh="输入 BEM 数量" data-bem-en="BEM amount"></span></span><input id="bemEntryAmount" inputmode="decimal" value="100" autocomplete="off"><em>BEM</em></label>
-          <div class="bem-entry-quote"><span data-bem-zh="报价换算（预览）" data-bem-en="Quoted FAB (preview)"></span><strong id="bemEntryFab">—</strong></div>
-          <p class="bem-entry-rate" id="bemEntryRate" data-bem-zh="等待读取链上报价" data-bem-en="Waiting for the live quote"></p>
-          <button type="button" class="go bem-entry-cta" id="bemEntryContinue" disabled data-bem-zh="继续参与" data-bem-en="Continue">继续参与</button>
+          <p class="bem-entry-intro" data-t="bemIntro"></p>
+          <label class="line in bem-entry-line"><span><span data-t="bemAmount"></span><small id="bemLim"></small></span><input id="bemEntryAmount" inputmode="decimal" enterkeyhint="done" value="1" autocomplete="off"><em>BEM</em></label>
+          <button type="button" class="bem-fill" id="bemFill" hidden></button>
+          <div class="bem-entry-quote"><span data-t="bemGet"></span><strong id="bemEntryFab">—</strong></div>
+          <p class="bem-entry-rate" id="bemEntryRate" role="status"></p>
         </section>
         <p class="bem-entry-handoff" id="bemEntryHandoff" role="status" hidden></p>
         <label class="line in"><span><span data-t="amount"></span><small id="lim"></small></span><input id="n" inputmode="decimal" enterkeyhint="done" value="100" data-a="amountAria"><em>FAB</em></label>
+        <div class="line est-line"><span id="gel"></span><output id="ge" for="n">—</output><em>FAB</em></div>
+        <div class="line apr est-line"><span data-t="apr"></span><output id="ap" for="n">—</output><em>%</em></div>
+        <p class="est" id="estNote" role="note"></p>
         <div class="line board-line"><span><span id="gl"></span><small id="all"></small></span><output id="g" for="n">–</output><em data-t="votesUnit"></em></div>
         <p class="tip" id="t" role="status" hidden></p>
-        <p class="vote-availability" id="voteAvailability" role="status" aria-live="polite"></p>
+        <p class="vote-availability" id="voteAvailability" role="status" aria-live="polite">正在读取链上状态，确认完成前不可投票。</p>
         <label class="auto"><span><b data-t="auto"></b><small id="autoHint"></small></span><input type="checkbox" class="sw" id="au" role="switch" checked></label>
         <p class="vote-guidance" id="voteGuidance" role="note"></p>
-        <button class="go" id="go"></button>
+        <button class="go" id="go" disabled data-t="voteLoadingShort">读取中…</button>
+        <button type="button" class="go bem-entry-cta" id="bemEntryContinue" disabled></button>
       </form>
     </div>
   </div>
   <section class="why"><div class="w">
     <div class="lt"><h2 data-t="why"></h2></div>
-    <div class="rt"><dl class="two"><div><dt data-t="perDay"></dt><dd id="pd">7,200</dd></div><div><dt data-t="perWeek"></dt><dd id="pwk">50,400</dd></div></dl>
+    <div class="rt"><dl class="two"><div><dt data-t="perDay"></dt><dd id="pd">—</dd></div><div><dt data-t="perWeek"></dt><dd id="pwk">—</dd></div></dl>
     <div class="parts"><i style="flex:85">85%</i><i class="hot" style="flex:15">15%</i></div>
-    <dl class="two split"><div><dt data-t="toMiners"></dt><dd id="pm">42,840</dd></div><div class="hot"><dt data-t="toApps"></dt><dd id="pw">7,560</dd></div></dl>
+    <dl class="two split"><div><dt data-t="toMiners"></dt><dd id="pm">—</dd></div><div class="hot"><dt data-t="toApps"></dt><dd id="pw">—</dd></div></dl>
     <h3 id="pitch"></h3></div>
   </div></section>
   <section class="join" id="join"><div class="w">
@@ -64,6 +69,7 @@
     <dl class="sign">
       <div><dt><b data-t="sg1"></b><span data-t="sg1d"></span></dt><dd data-t="times" data-n="3"></dd></div>
       <div><dt><b data-t="sg2"></b><span data-t="sg2d"></span></dt><dd data-t="times" data-n="2"></dd></div>
+      <div><dt><b data-t="sg6"></b><span data-t="sg6d"></span></dt><dd data-t="bemTimes"></dd></div>
       <div><dt data-t="sg3"></dt><dd data-t="times" data-n="1"></dd></div>
       <div><dt data-t="sg4"></dt><dd data-t="times" data-n="1"></dd></div>
       <div class="z"><dt data-t="sg5"></dt><dd data-t="noSign"></dd></div>
@@ -102,13 +108,13 @@
         <div><b data-t="proofFab"></b><a class="chain-address" id="proofFabAddr" target="_blank" rel="noopener noreferrer"></a><a class="chain-explorer" id="proofFabLink" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
         <div><b data-t="proofVote"></b><a class="chain-address" id="proofVoteAddr" target="_blank" rel="noopener noreferrer"></a><a class="chain-explorer" id="proofVoteLink" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
         <div><b data-t="proofCrew"></b><a class="chain-address" id="proofCrewAddr" target="_blank" rel="noopener noreferrer"></a><a class="chain-explorer" id="proofCrewLink" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
-        <div><b>BEM Token</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener noreferrer">0x60e62e…3952</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener noreferrer">打开区块浏览器</a></div>
-        <div><b>FabSplitterV2</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x1BFF69DB34db70246537B23233FE56Ed3597eC5E" target="_blank" rel="noopener noreferrer">0x1BFF69…7eC5E</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
-        <div><b>FabXAdapterV2</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68" target="_blank" rel="noopener noreferrer">0x292D4e…4e68</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
-        <div><b>CircuitHolder</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer">0xee1c72…5557</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer">打开区块浏览器</a></div>
-        <div><b>GateTable</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener noreferrer">0x3B9fa5…2b1A</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
-        <div><b>BEMFabParticipation.sol</b><a class="chain-address" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">源码入口</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
-        <div><b>VerifiedFabXVoteAdapter.sol</b><a class="chain-address" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">源码入口</a><a class="chain-explorer" href="https://tapegit.com/" target="_blank" rel="noopener noreferrer">TapeGit 源码</a></div>
+        <div><b>BEM Token</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener noreferrer">0x60e62e…3952</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x60e62efa9405d6873c5deabd4e6cc91c25363952" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b data-t="proofRouter"></b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x1cd182C94fcF42277B80DBB9060F88024809E61E" target="_blank" rel="noopener noreferrer">0x1cd182…E61E</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x1cd182C94fcF42277B80DBB9060F88024809E61E" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b data-t="proofPermit"></b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x000000000022D473030F116dDEE9F6B43aC78BA3" target="_blank" rel="noopener noreferrer">0x000000…8BA3</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x000000000022D473030F116dDEE9F6B43aC78BA3" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b>FabSplitterV2</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x1BFF69DB34db70246537B23233FE56Ed3597eC5E" target="_blank" rel="noopener noreferrer">0x1BFF69…7eC5E</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x1BFF69DB34db70246537B23233FE56Ed3597eC5E" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b>FabXAdapterV2</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68" target="_blank" rel="noopener noreferrer">0x292D4e…4e68</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b>CircuitHolder</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer">0xee1c72…5557</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
+        <div><b>GateTable</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener noreferrer">0x3B9fa5…2b1A</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
       </div>
       <p class="proof-note" data-t="proofRefresh"></p>
     </div>
@@ -132,14 +138,15 @@
   <div id="sBody"></div><p class="prog" id="prog" role="status"></p><div class="foot" id="sFoot"></div>
 </div></dialog>
 <p id="toast" role="status"></p>
-<script src="config.js"></script>
-<script src="lang.js?preview=20261226-quote2"></script>
+<script src="config.js?preview=20261227-live20bem"></script>
+<script src="lang.js?preview=20261227-live20bem"></script>
 <script src="data.js"></script>
-<script src="chain.js"></script>
-<script src="contract.js"></script>
+<script src="chain.js?preview=20261227-live20bem"></script>
+<script src="contract.js?preview=20261227-live20bem"></script>
+<script src="bem-swap.js?preview=20261227-live20bem"></script>
 <script src="past.js"></script>
 <script src="avatar.js"></script>
-<script src="app.js?preview=20261226-1630"></script>
-<script src="bem-entry.js?preview=20261226-quote2"></script>
+<script src="app.js?preview=20261227-live20bem"></script>
+<script src="bem-entry.js?preview=20261227-live20bem"></script>
 </body>
 </html>

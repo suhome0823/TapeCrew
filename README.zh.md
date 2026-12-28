@@ -9,8 +9,9 @@
 ## 仓库里有什么
 
 - **4 个已部署合约源码**：项目 v4.2 使用的合约源码。
-- **3 个 BEM 参与源码**：`BEMFabParticipation.sol`、`VerifiedFabXVoteAdapter.sol` 与 `UniversalRouterV4Adapter.sol`，用于后续 BEM 接入；这些文件在本快照中仅作为源码保存。
-- **DeWEB 网站源码**：现有容器实际提供的网站文件完整副本。
+- **3 个 BEM 参与源码**：`BEMFabParticipation.sol`、`VerifiedFabXVoteAdapter.sol` 与 `UniversalRouterV4Adapter.sol`，没有部署，网站也不调用它们，仅作为源码保存。
+- **DeWEB 网站源码**：线上网站 21 个文件的副本，版本 `v4-live20-bem`，2026-12-28 上线。
+- **TapeTape 服务号**：根目录的 `tapetape-service.json`、`bot.js` 和 `icon.png`，只读查询 BEM 报价、项目票数和周期，不连接钱包，不发起交易。
 - **核验材料**：`SHA256SUMS`、编译参数、公开合约地址和网站地址。
 - **不包含私密运营内容**：私密配置、钱包、签名密钥、部署工具和 Keeper 运行文件均被排除。
 
@@ -18,7 +19,7 @@
 
 [打开拼好矿 DeWEB 网站](https://6791-2-323.tapekit.org)
 
-网站保留原有 FAB 投票流程，并提供 FAB 与 BEM 两种参与入口。只有在准备进行真实钱包操作时才连接钱包；本仓库不包含任何钱包凭证。
+网站保留原有 FAB 投票流程，并提供 FAB 与 BEM 两种参与入口。用 BEM 参与时，网站通过 Uniswap 上的 BEM/FAB 交易对换成 FAB，再投票。只有在准备进行真实钱包操作时才连接钱包；本仓库不包含任何钱包凭证。
 
 ## 参与方式
 
@@ -58,6 +59,7 @@
 ```text
 contracts/   公开 Solidity 源文件
 website/     当前 DeWEB 网站源码快照
+bot.js       TapeTape 服务号代码，配 tapetape-service.json 和 icon.png
 SHA256SUMS   本次发布的 SHA-256 文件清单
 ```
 

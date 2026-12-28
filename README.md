@@ -9,8 +9,9 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 ## What this repository contains
 
 - **Four deployed contract sources**: the v4.2 sources used by the project.
-- **Three BEM integration sources**: BEMFabParticipation, VerifiedFabXVoteAdapter and UniversalRouterV4Adapter for the next integration stage; these files are source-only in this snapshot.
-- **The DeWEB site**: an exact copy of the files served by the existing container.
+- **Three BEM integration sources**: BEMFabParticipation, VerifiedFabXVoteAdapter and UniversalRouterV4Adapter are not deployed and the website does not call them; these files are source-only.
+- **The DeWEB site**: a copy of the 21 files served by the live site, version `v4-live20-bem`, online since 2026-12-28.
+- **TapeTape service account**: `tapetape-service.json`, `bot.js` and `icon.png` in the root. It only reads the BEM quote, the project votes and the cycle. It never connects a wallet or sends a transaction.
 - **Verification material**: `SHA256SUMS`, compiler settings, public contract addresses and the deployed website link.
 - **No private operations**: private configuration, wallets, signing keys, deployment helpers and Keeper operating files are intentionally excluded.
 
@@ -18,7 +19,7 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 
 [Open the TapeCrew / 拼好矿 DeWEB site](https://6791-2-323.tapekit.org)
 
-The site contains both FAB participation and a BEM-to-FAB participation entry while preserving the original FAB voting flow. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
+The site contains both FAB participation and a BEM-to-FAB participation entry while preserving the original FAB voting flow. A BEM entry is swapped to FAB through the BEM/FAB pool on Uniswap and then voted. Connect a wallet only when you intend to inspect or use a live wallet action; this repository itself never contains wallet credentials.
 
 ## How to participate
 
@@ -58,6 +59,7 @@ The verified compiler settings for the four Solidity sources are Solidity **0.8.
 ```text
 contracts/   Public Solidity sources
 website/     The current DeWEB website source snapshot
+bot.js       TapeTape service account code, with tapetape-service.json and icon.png
 SHA256SUMS   SHA-256 manifest for this release
 ```
 

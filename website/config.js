@@ -20,6 +20,13 @@ window.SITE = {
   fab: '0x72f349b1eee7833b26f8c81a8410775a4e231ed2',
   bem: '0x60e62efa9405d6873c5deabd4e6cc91c25363952',
   bemQuoter: '0x8928074ca1b241d8ec02815881c1af11e8bc5219',
+  // 站内把 BEM 换成 FAB：Uniswap 官方部署在 X Layer 上的兑换合约（Universal Router 2.1.2）和授权合约（Permit2），用的是 BEM/FAB 0.9% 那个池子
+  bemRouter: '0x1cd182C94fcF42277B80DBB9060F88024809E61E',
+  bemPermit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+  bemPool: { fee: 9000, spacing: 180 },
+  bemSlip: 1,           // 最多接受比报价少换到百分之几，再少就不成交
+  bemWarn: 3,           // 一笔比小额兑换少换到超过百分之几，确认框里用黄条提醒
+  bemImpact: 15,        // 超过百分之几就不让换，提示分几次
   nft: '0x0e91460d6823c711643e650a9a4c0cc21de41614',
   fabx: '0x07baf08da509ebae6c34136c2eef38c64bc608c7',    // Fab X 的投票合约
   mining: '0x4f6a2312d80753bdafd35ddb1bf4bb14c43f8265',  // Fab X 的产出合约，每秒产出从这里读
