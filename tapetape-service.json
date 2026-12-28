@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "name": "拼好矿助手",
+  "about": "查看拼好矿的投票周期、链上票数、BEM/FAB报价和开源信息。只读，不代签名。",
+  "entry": "bot.js",
+  "runtime": 1,
+  "net": ["rpc.xlayer.tech"],
+  "icon": "icon.png"
+}
