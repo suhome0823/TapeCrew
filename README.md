@@ -10,7 +10,8 @@ This repository is a verifiable snapshot of the deployed implementation. It cont
 
 - **Four deployed contract sources**: the v4.2 sources used by the project.
 - **Three BEM integration sources**: BEMFabParticipation, VerifiedFabXVoteAdapter and UniversalRouterV4Adapter are not deployed and the website does not call them; these files are source-only.
-- **The DeWEB site**: a copy of the 21 files served by the live site, version `v4-live20-bem`, online since 2026-12-28.
+- **The DeWEB site**: a copy of the 22 files served by the live site, version `v4-live21`, online since 2026-12-28.
+- The homepage leaderboard ranks wallets by votes cast this week. It combines votes from TapeCrew and the Fab X website, labels each source and links to every direct vote on the block explorer.
 - **TapeTape service account**: `tapetape-service.json`, `bot.js` and `icon.png` in the root. It only reads the BEM quote, the project votes and the cycle. It never connects a wallet or sends a transaction.
 - **Verification material**: `SHA256SUMS`, compiler settings, public contract addresses and the deployed website link.
 - **No private operations**: private configuration, wallets, signing keys, deployment helpers and Keeper operating files are intentionally excluded.
@@ -41,7 +42,7 @@ The site contains both FAB participation and a BEM-to-FAB participation entry wh
 1. Compare every file with `SHA256SUMS`.
 2. Compare the four Solidity sources with the verified compiler input on the X Layer explorer.
 3. Check the contract addresses below on X Layer (chain ID 196).
-4. Open the website and compare its source files with the `website/` directory.
+4. Compare the 22 site files in `website/` with the files loaded by your browser after the service worker (`/sw.js`) starts. For a byte-by-byte check, read the files from two X Layer nodes at the same block and compare their SHA-256 hashes. A direct HTTP request can return the gateway page.
 
 The verified compiler settings for the four Solidity sources are Solidity **0.8.28**, optimizer runs **200**, EVM **Paris**.
 

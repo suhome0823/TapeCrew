@@ -10,7 +10,8 @@
 
 - **4 个已部署合约源码**：项目 v4.2 使用的合约源码。
 - **3 个 BEM 参与源码**：`BEMFabParticipation.sol`、`VerifiedFabXVoteAdapter.sol` 与 `UniversalRouterV4Adapter.sol`，没有部署，网站也不调用它们，仅作为源码保存。
-- **DeWEB 网站源码**：线上网站 21 个文件的副本，版本 `v4-live20-bem`，2026-12-28 上线。
+- **DeWEB 网站源码**：线上网站 22 个文件的副本，版本 `v4-live21`，2026-12-28 上线。
+- 首页排行榜按本周票数排名，合并同一钱包在拼好矿网站和 Fab X 官网投的票，标明来源。点开记录可逐笔查看官网直投的链上交易。
 - **TapeTape 服务号**：根目录的 `tapetape-service.json`、`bot.js` 和 `icon.png`，只读查询 BEM 报价、项目票数和周期，不连接钱包，不发起交易。
 - **核验材料**：`SHA256SUMS`、编译参数、公开合约地址和网站地址。
 - **不包含私密运营内容**：私密配置、钱包、签名密钥、部署工具和 Keeper 运行文件均被排除。
@@ -41,7 +42,7 @@
 1. 使用 `SHA256SUMS` 比对全部文件。
 2. 将 4 个 Solidity 源文件与 X Layer 浏览器中的验证编译输入进行比对。
 3. 在 X Layer（chain ID 196）核对下列合约地址。
-4. 打开网站，将页面源文件与 `website/` 目录逐项比对。
+4. 在浏览器里打开网站，等 `/sw.js` 加载网站文件后，将这 22 个文件与 `website/` 中的同名文件逐项比对。也可以从两个 X Layer 节点读取同一区块的网站文件，逐个比对 SHA-256。直接请求网址可能只拿到网关引导页。
 
 4 个 Solidity 源文件的验证编译参数为：Solidity **0.8.28**、optimizer runs **200**、EVM **Paris**。
 

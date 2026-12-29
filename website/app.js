@@ -263,26 +263,49 @@ const toast = x => { $('toast').textContent = up() ? '' : x; $('prog').textConte
 let B = null, boardErr = false, pg = 0;
 const label = x => (x.id ? `#${x.id} · ${t('gates', fmt(D.gates(x.id)))}` : t('noNft'));
 const face = (x, o) => (x.id ? A.tile(x.id, o) : A.art(x.who, o));
+// 票是从哪里投的。没查过他的 NFT、或者只在 Fab X 官网投过的，不写「没有 NFT」
+const chip = v => el('span', { className: 'eg', style: 'margin:2px 0 0;padding:0 7px;font-size:12px;line-height:20px', textContent: `${t('fromFabX')} ${fab(v)}` });
+const from2 = x => !x.direct ? [el('small', { textContent: x.id === null ? '' : label(x) })] : [el('small', { textContent: [x.id && label(x), x.site && `${t('fromHere')} ${fab(x.site)}`].filter(Boolean).join(' · ') }), chip(x.direct)];
+// 点地址就展开：完整地址、哪一周、两条路各多少票、每一笔官网直投的交易，自己能去链上对
+const opened = new Set(), link = (to, textContent) => el('a', { href: to, target: '_blank', rel: 'noopener noreferrer', textContent, style: 'display:inline-block;padding:5px 0;word-break:break-all;text-decoration:underline;text-underline-offset:3px' });
+const proof = x => el('div', { style: 'grid-column:1/-1;font-size:14px;line-height:22px' }, link(C.explorer + x.who, x.who), el('p', { textContent: weekSpan(B) }), el('p', { textContent: `${t('fromHere')} ${t('votes', fab2(x.site))} · ${t('fromFabX')} ${t('votes', fab2(x.direct))}` }), ...x.logs.map(v => { const tx = v.key.split(':')[0]; return el('p', {}, link(C.explorer.replace('/address/', '/tx/') + tx, `${t('votes', exact(v.amount))} · ${short(tx)}`)); }));
+const weekSpan = w => t('weekSpan', w.week, when(w.start), when(w.start + WEEK) + z());
+const name = (x, k) => !x.logs ? k : el('button', { type: 'button', title: x.who, textContent: k, ariaExpanded: String(opened.has(x.who)), style: 'text-decoration:underline;text-underline-offset:3px' });
+const flip = (x, e) => { if (e.detail && !e.target.closest('button') && $('bd').contains(getSelection()?.anchorNode) && !getSelection().isCollapsed) return; if (!opened.delete(x.who)) opened.add(x.who); drawBoard(); }; // 名字和来源那一块整块都能点；正拖着选字的不算点
+// 榜单上面的几句：哪一周、一共多少票、读没读全。没读全就照实说，不排名次
+function boardSays(n) {
+  if (!B?.week) return n ? [t('total', fmt(n), fab(sum(B, x => x.fab)))] : boardErr === 'accounts' ? [t('boardAccounts')] : [];
+  const part = B.state !== 'full', at = clock(B.t) + z();
+  return [weekSpan(B), part ? t(B.busy ? 'boardBusy' : 'boardPart', fab2(B.votes), fab2(B.left)) : n ? t('boardAll', fmt(n), fab2(B.votes), B.direct && fab2(B.ours), fab2(B.direct)) : '', !part && t(B.old ? 'boardOld' : 'boardSame', at, fmt(B.n))].filter(Boolean);
+}
+let drawn = '', tried = 0;
 function drawBoard() {
   const list = B || [], n = list.length, all = Math.ceil(Math.max(n, 10) / 10), open = can(); pg = Math.min(pg, Math.max(0, all - 1));
-  const mine = S ? list.findIndex(x => x.who === S.me) : -1;
-  const line = (x, k) => el('li', { className: k === mine ? 'you' : '' }, el('span', { className: 'r', textContent: k + 1 }), face(x, { small: true, lazy: true }), el('div', { className: 'm' }, k === mine ? t('you') : short(x.who), el('small', { textContent: label(x) })), el('span', { className: 'f', textContent: fab(x.fab) }));
+  const mine = S ? list.findIndex(x => x.who === S.me) : -1, part = B?.state === 'part'; // 没读全：不写名次，也不说哪一名空着
+  const line = (x, k) => el('li', { className: k === mine ? 'you' : '' }, el('span', { className: 'r', textContent: part ? '–' : k + 1, style: k > 98 && !part ? 'font-size:17px' : '' }), face(x, { small: true, lazy: true }), el('div', x.logs ? { className: 'm', style: 'cursor:pointer', onclick: e => flip(x, e) } : { className: 'm' }, name(x, k === mine ? t('you') : short(x.who)), ...from2(x)), el('span', { className: 'f', textContent: fab(x.fab) }), opened.has(x.who) && x.logs ? proof(x) : '');
   // 前三名没坐满，就把空位画出来；自己不在这一页，也接在最后
-  const ghost = k => el('li', { className: 'gh' }, el('span', { className: 'r', textContent: k + 1 }), el('i', { textContent: '?' }), el('div', { className: 'm', textContent: B || !C.live ? t('empty') : boardErr ? '—' : t('reading') }), text(''));
+  const ghost = k => el('li', { className: 'gh' }, el('span', { className: 'r', textContent: part ? '–' : k + 1 }), el('i', { textContent: '?' }), el('div', { className: 'm', textContent: part ? (B.busy ? t('reading') : '—') : B || !C.live ? t('empty') : boardErr ? '—' : t('reading') }), text(''));
   const empty = !open || !!B;
-  $('bd').replaceChildren(...list.slice(pg * 10, pg * 10 + 10).map((x, i) => line(x, pg * 10 + i)), ...(n < 10 ? Array.from({ length: 10 - n }, (_, i) => ghost(n + i)) : []), ...(mine >= 0 && Math.floor(mine / 10) !== pg ? [line(list[mine], mine)] : []));
+  const page = list.slice(pg * 10, pg * 10 + 10), tail = mine >= 0 && Math.floor(mine / 10) !== pg;
+  // 内容没变就不重画：每 30 秒会叫一次，重画会丢掉键盘焦点、选中的字和点到一半的那一下。变了才画，画完把焦点放回原来那个按钮或链接
+  const now = JSON.stringify([t.now(), pg, n, mine, part, part && B.busy, !!B, B?.week, boardErr, C.live, ...page.concat(tail ? list[mine] : []).map(x => [x.who, x.id, x.fab, x.site, x.direct, x.logs?.length, x.logs?.[x.logs.length - 1]?.key, opened.has(x.who)])]);
+  if (now !== drawn) {
+    const at = document.activeElement, row = $('bd').contains(at) && at.closest('li')?.querySelector('button')?.title;
+    drawn = now; tried = Date.now(); $('bd').replaceChildren(...page.map((x, i) => line(x, pg * 10 + i)), ...(n < 10 ? Array.from({ length: 10 - n }, (_, i) => ghost(n + i)) : []), ...(tail ? [line(list[mine], mine)] : []));
+    if (row) [...$('bd').querySelectorAll('button,a')].find(x => x.closest('li').querySelector('button')?.title === row && x.href === at.href)?.focus({ preventScroll: true });
+  } else if (Date.now() - tried > 60000) { tried = Date.now(); for (const a of $('bd').querySelectorAll('.av.none')) a.replaceWith(A.tile(Number(a.dataset.id), { small: true, lazy: true })); } // 头像图上次没取到的，再试一次
   $('pg').hidden = all < 2; $('pn').textContent = `${pg + 1} / ${all}`; $('pv').disabled = !pg; $('nx').disabled = pg >= all - 1;
-  $('ours').hidden = !n; $('ours').textContent = t('total', fmt(n), fab(sum(list, x => x.fab)));
+  const says = boardSays(n); $('ours').hidden = !says.length; $('ours').replaceChildren(...says.flatMap((x, i) => (i ? [el('br'), x] : [x])));
   $('nb').hidden = empty && n >= 10; $('nbt').hidden = !open || (!B && !boardErr);
-  $('nt').textContent = !open ? t(P.chain || !C.live ? 'openSoon' : P.readError ? 'voteReadError' : 'reading') : !B ? t(boardErr ? 'boardErr' : 'reading') : n ? t('nextUp', n + 1) : t('firstUp');
-  $('nbt').textContent = t(!B ? 'again' : n ? 'goVote' : 'firstVote');
+  $('nt').textContent = !open ? t(P.chain || !C.live ? 'openSoon' : P.readError ? 'voteReadError' : 'reading') : !B ? boardErr === 'accounts' ? '' : t(boardErr ? 'boardErr' : 'reading') : part ? '' : n ? t('nextUp', n + 1) : t('firstUp');
+  $('nbt').textContent = t(!B ? 'again' : n || part ? 'goVote' : 'firstVote');
   drawReel();
 }
 const turnPage = d => { pg += d; drawBoard(); $('rank').scrollIntoView(); };
 $('pv').addEventListener('click', () => turnPage(-1)); $('nx').addEventListener('click', () => turnPage(1));
-$('nbt').addEventListener('click', () => { if (B) toBox(); else readBoard().catch(() => {}); });
+$('nbt').addEventListener('click', () => { if (B) return toBox(); const at = document.activeElement === $('nbt'); boardErr = false; drawBoard(); readBoard().catch(() => {}).then(() => { if (at && document.activeElement === document.body && !$('nbt').hidden) $('nbt').focus({ preventScroll: true }); }); });
 async function readBoard() {
-  if (C.demo) B = window.Preview.board(); else if (C.live) try { B = await Contract.board(P.E || 0); boardErr = false; } catch (e) { boardErr = !B; if (!B) { drawBoard(); throw e; } }
+  if (C.demo) B = window.Preview.board(); else if (!window.DirectVotes) boardErr = 'node'; else if (C.live) await DirectVotes.read(v => { v = DirectVotes.pick(B, v, nowS()); boardErr = v.state === 'none' && v.why; B = v.state === 'none' ? null : v; drawBoard(); }, () => !document.hidden && !busy);
   drawBoard();
 }
 $('q').addEventListener('submit', e => {
@@ -329,7 +352,7 @@ $('past').addEventListener('click', () => readPast());
 const reel = $('reel'), L = reel.children, hero = $('hero'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let N = 0, pool = [], base = 0, cur = -1, rest = 0, hold = 0, wide = innerWidth, late, lit, still0, shown = '';
 function cards() {
-  const v = (B || []).slice(0, 10).map((x, i) => ({ ...x, t: 'v', n: i + 1 })), n = B || !can() ? (B || []).length : 10;
+  const F = B?.state === 'part' ? null : B, v = (F || []).slice(0, 10).map((x, i) => ({ ...x, t: 'v', n: i + 1 })), n = F ? F.length : B || can() ? 10 : 0; // 没读全的榜不拿来排名次，也不说哪一名空着
   // 固定的两枚永远排最前；它的主人也上了榜，就带上名次
   const o = C.pins.map(id => { const k = v.findIndex(x => x.id === id); return k < 0 ? { t: 'p', id } : v.splice(k, 1)[0]; }).concat(v);
   if (n < 10) o.push({ t: 'i', n: n + 1 }); return o;
@@ -566,5 +589,8 @@ const refresh = () => { if (document.hidden) return; readPool().then(drawBoard).
 refresh(); readBoard().catch(() => {});
 setInterval(refresh, 30000); setInterval(() => { if (!document.hidden && C.live) readBoard().catch(() => {}); }, 120000);
 document.addEventListener('visibilitychange', refresh);
+// 切回这一页、或者过了周一 00:00 UTC：榜单不等那 2 分钟
+const boardLate = most => !document.hidden && C.live && B?.t && (nowS() - B.t > most || nowS() >= B.start + WEEK) && readBoard().catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!B && boardErr && !document.hidden && C.live) readBoard().catch(() => {}); else boardLate(60); }); setInterval(() => boardLate(Infinity), 30000);
 if (C.demo) window.Preview.start({ reload: () => { pg = 0; shown = ''; readBoard(); }, user: s => { S = s; $('eg').hidden = false; $('n').value = '100'; drawHead(); drawVote(); }, me: ok => { done = !!ok; drawMe(); if (location.hash !== '#me') location.hash = 'me'; else drawMe(); }, home: () => { location.hash = ''; } });
 }
