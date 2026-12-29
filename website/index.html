@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TapeCrew · 拼好矿</title>
-<meta name="description" content="TapeCrew · 拼好矿：把投票汇成一份共同的应用投票，按周结算并按参与额度分配 FAB。">
+<meta name="description" content="TapeCrew · 拼好矿：一起投票，每周一结算 FAB。在本站投、在 Fab X 官网直接投，都分收益。">
 <meta name="fab:name:zh" content="拼好矿">
-<meta name="fab:description:zh" content="把投票汇成一份共同的应用投票，按周结算并按参与额度分配 FAB。">
+<meta name="fab:description:zh" content="一起投票，每周一结算 FAB。在 Fab X 直接投，收益的 85% 按票数分，不设上限。">
 <meta name="fab:name:en" content="TapeCrew">
-<meta name="fab:description:en" content="Pool votes into one application vote, settle weekly, and distribute FAB by participation.">
+<meta name="fab:description:en" content="Vote together, settle FAB every Monday. Vote directly on Fab X and share 85% of the income by votes, no cap.">
 <meta name="fab:icon" content="deweb-icon.png">
 <meta name="theme-color" content="#feb915">
 <link rel="icon" href="deweb-icon.png">
-<link rel="stylesheet" href="style.css?preview=20261228-live21">
+<link rel="stylesheet" href="style.css?preview=20261229-live22">
 </head>
 <body>
 <p class="leave" id="leave" role="status" hidden></p>
@@ -40,7 +40,7 @@
         <label class="line in"><span><span data-t="amount"></span><small id="lim"></small></span><input id="n" inputmode="decimal" enterkeyhint="done" value="100" data-a="amountAria"><em>FAB</em></label>
         <div class="line est-line"><span id="gel"></span><output id="ge" for="n">—</output><em>FAB</em></div>
         <div class="line apr est-line"><span data-t="apr"></span><output id="ap" for="n">—</output><em>%</em></div>
-        <p class="est" id="estNote" role="note"></p>
+        <p class="est" id="estNote" role="note" hidden></p>
         <div class="line board-line"><span><span id="gl"></span><small id="all"></small></span><output id="g" for="n">–</output><em data-t="votesUnit"></em></div>
         <p class="tip" id="t" role="status" hidden></p>
         <p class="vote-availability" id="voteAvailability" role="status" aria-live="polite">正在读取链上状态，确认完成前不可投票。</p>
@@ -78,7 +78,11 @@
   </div></section>
   <section class="caps" id="caps"><div class="w">
     <div class="lt"><h2 data-t="nft"></h2><p class="big" data-t="nftBig"></p></div>
-    <div class="rt"><ul id="cp"></ul>
+    <div class="rt"><div class="ways">
+      <div><h3 data-t="wayHere"></h3><b><span data-pct="crew"></span>%</b><p data-t="wayHereD"></p></div>
+      <div><h3 data-t="wayFabX"></h3><b>85%</b><p data-t="wayFabXD"></p><p class="to" data-h="wayGo"></p></div>
+    </div>
+    <h3 class="cap" data-t="wayCap"></h3><ul id="cp"></ul>
     <p class="eq" id="eq"></p><p class="eq2" data-t="nftLater"></p></div>
   </div></section>
   <section class="rank" id="rank"><div class="w">
@@ -97,6 +101,7 @@
       <div class="a"><dd><span data-pct="ops"></span><small>%</small></dd><dt><b data-t="ops"></b><span data-t="opsD"></span></dt></div>
       <div class="b"><dd><span data-pct="eco"></span><small>%</small></dd><dt><b data-t="eco"></b><span data-t="ecoD"></span></dt></div>
     </dl>
+    <p class="tot" data-t="splitDirect"></p>
     <h3 data-h="keep"></h3></div>
   </div></section>
   <section class="proof" id="proof"><div class="w">
@@ -116,7 +121,7 @@
         <div><b>CircuitHolder</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer">0xee1c72…5557</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0xee1c72521c270c96Cd9fB458A8806F44c7de5557" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
         <div><b>GateTable</b><a class="chain-address" href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener noreferrer">0x3B9fa5…2b1A</a><a class="chain-explorer" href="https://web3.okx.com/explorer/x-layer/address/0x3B9fa59502000B2E273bC2035B074e1953092b1A" target="_blank" rel="noopener noreferrer" data-t="proofExplorer"></a></div>
       </div>
-      <p class="proof-note" data-t="proofRefresh"></p>
+      <p class="proof-note" data-t="proofRefresh" hidden></p>
     </div>
   </div></section>
 </div>
@@ -138,16 +143,16 @@
   <div id="sBody"></div><p class="prog" id="prog" role="status"></p><div class="foot" id="sFoot"></div>
 </div></dialog>
 <p id="toast" role="status"></p>
-<script src="config.js?preview=20261228-live21"></script>
-<script src="lang.js?preview=20261228-live21"></script>
+<script src="config.js?preview=20261229-live22"></script>
+<script src="lang.js?preview=20261229-live22"></script>
 <script src="data.js"></script>
-<script src="chain.js?preview=20261228-live21"></script>
-<script src="contract.js?preview=20261228-live21"></script>
-<script src="bem-swap.js?preview=20261228-live21"></script>
-<script src="direct-votes.js?preview=20261228-live21"></script>
+<script src="chain.js?preview=20261229-live22"></script>
+<script src="contract.js?preview=20261229-live22"></script>
+<script src="bem-swap.js?preview=20261229-live22"></script>
+<script src="direct-votes.js?preview=20261229-live22"></script>
 <script src="past.js"></script>
 <script src="avatar.js"></script>
-<script src="app.js?preview=20261228-live21"></script>
-<script src="bem-entry.js?preview=20261228-live21"></script>
+<script src="app.js?preview=20261229-live22"></script>
+<script src="bem-entry.js?preview=20261229-live22"></script>
 </body>
 </html>
