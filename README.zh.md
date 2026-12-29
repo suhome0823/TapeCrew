@@ -8,7 +8,7 @@
 
 ## 仓库里有什么
 
-- **4 个已部署合约源码**：项目 v4.2 使用的合约源码。
+- **5 份已部署合约**包括原有的 4 份 v4.2 合约和 `DirectVoteSplitter`，源码都在 `contracts/` 目录。
 - **3 个 BEM 参与源码**：`BEMFabParticipation.sol`、`VerifiedFabXVoteAdapter.sol` 与 `UniversalRouterV4Adapter.sol`，没有部署，网站也不调用它们，仅作为源码保存。
 - **DeWEB 网站源码**：线上网站 22 个文件的副本，版本 `v4-live21`，2026-12-28 上线。
 - 首页排行榜按本周票数排名，合并同一钱包在拼好矿网站和 Fab X 官网投的票，标明来源。点开记录可逐笔查看官网直投的链上交易。
@@ -24,6 +24,8 @@
 
 ## 参与方式
 
+### 从拼好矿网站投票
+
 1. 在项目网站连接钱包。
 2. 选择要投入投票的 FAB 数量：
    - **没有符合条件的 TapeCode-Test1 NFT：** 钱包的参与上限为 **100 FAB**。
@@ -32,19 +34,26 @@
    - 持有多枚符合条件的 TapeCode-Test1 NFT 时，门数可以合并计算。
 3. 输入数量并在钱包中确认交易。超过适用上限的部分不计入本次参与数量。
 
-### 计算示例
+#### 从拼好矿网站投票的计算示例
 
 - **示例 1——没有 NFT：** 上限是 100 FAB。如果提交 150 FAB，计入上限的是 100 FAB，超出的 50 FAB 不计入。
 - **示例 2——持有 NFT：** 钱包持有两枚符合条件的 TapeCode-Test1 NFT，记录门数分别为 120 和 250。总门数为 370，因此上限为 `370 × 10 = 3,700 FAB`。如果提交 4,000 FAB，其中 3,700 FAB 在上限内，另外 300 FAB 超出上限。
 
+### 在 Fab X 官网直接投票
+
+在 Fab X 官网选择拼好矿。从 2027 年 1 月 4 日 08:00（UTC+8）开始的那一周起，合约将把**官网直投对应收益的 85%** 按直投票数占比自动发到投票钱包。直投的票全部计入，不看 NFT 额度。拼好矿网站的投票额度规则不变。
+
+首次自动发放定于 2027 年 1 月 11 日 08:00（UTC+8）以后。同一钱包一周直投合计不足 1 FAB 时，自动程序不代交证明，投票人可以自己提交证明并领取。合约地址需要自行领取。
+
 ## 如何核验本快照
 
 1. 使用 `SHA256SUMS` 比对全部文件。
-2. 将 4 个 Solidity 源文件与 X Layer 浏览器中的验证编译输入进行比对。
+2. 将原有 4 份 v4.2 合约源码与 X Layer 区块浏览器已验证的编译输入比对。`DirectVoteSplitter` 尚未向区块浏览器提交源码验证。
 3. 在 X Layer（chain ID 196）核对下列合约地址。
 4. 在浏览器里打开网站，等 `/sw.js` 加载网站文件后，将这 22 个文件与 `website/` 中的同名文件逐项比对。也可以从两个 X Layer 节点读取同一区块的网站文件，逐个比对 SHA-256。直接请求网址可能只拿到网关引导页。
 
-4 个 Solidity 源文件的验证编译参数为：Solidity **0.8.28**、optimizer runs **200**、EVM **Paris**。
+- 原有 4 份 v4.2 合约使用 Solidity **0.8.28**，开启优化器，运行次数设为 **200**，EVM 版本为 **Paris**。
+- `DirectVoteSplitter` 使用 Solidity **0.8.28**，开启优化器，运行次数设为 **200**，启用 `viaIR: true`，EVM 版本为 **Cancun**。依赖 `@openzeppelin/contracts` **5.1.0**，别名 `oz56/` 指向 `@openzeppelin/contracts` **5.6.1**。
 
 ## 公开合约
 
@@ -54,6 +63,11 @@
 | FabXAdapterV2 | `0x292D4eD6042A9DcF6dcbdC94D3446DD609084e68` |
 | FabSplitterV2 | `0x1BFF69DB34db70246537B23233FE56Ed3597eC5E` |
 | CircuitHolder | `0xee1c72521c270c96Cd9fB458A8806F44c7de5557` |
+| DirectVoteSplitter | `0xCE8aCf9516b429673334961B1446fa1bA65c4Ac2` |
+
+`DirectVoteSplitter` 部署交易号（十六进制，省略 `0x` 前缀）
+
+`fe88b5c641c2d63b7d2d9ef482c65ff994025ee58e7ba32aee28012c94a2d185`
 
 ## 仓库结构
 
